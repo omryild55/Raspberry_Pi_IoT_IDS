@@ -1,0 +1,5 @@
+﻿artifacts/X_train.npy
+artifacts/*.npy
+~$*
+__pycache__/
+.keras_tmp/

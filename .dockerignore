@@ -1,0 +1,11 @@
+DEV_Veri_Seti.csv
+test_100k_oransal.csv
+yedekler
+artifacts/*.npy
+.keras_tmp
+__pycache__
+*.pyc
+*.docx
+*.rar
+checkpoints
+durum_kaydi.json*

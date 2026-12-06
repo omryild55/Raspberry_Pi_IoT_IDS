@@ -1,0 +1,2920 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Raspberry Pi 4B SOC — Yapay Zekâ Tabanlı 34 Sınıflı IoT IDS</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-canvas: #f4f7fb;
+            --bg-surface: #ffffff;
+            --bg-card: #ffffff;
+            --bg-elevated: #f8fafc;
+            --border-subtle: #e2e8f0;
+            --border-strong: #cbd5e1;
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --text-muted: #64748b;
+            --green: #059669;
+            --green-soft: #ecfdf5;
+            --green-border: #a7f3d0;
+            --red: #dc2626;
+            --red-soft: #fef2f2;
+            --red-border: #fecaca;
+            --amber: #d97706;
+            --amber-soft: #fffbeb;
+            --amber-border: #fde68a;
+            --blue: #2563eb;
+            --blue-strong: #1d4ed8;
+            --blue-soft: #eff6ff;
+            --blue-border: #bfdbfe;
+            --indigo: #4f46e5;
+            --indigo-soft: #eef2ff;
+            --indigo-border: #c7d2fe;
+            --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+            --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.03);
+            --shadow-hover: 0 6px 18px rgba(15, 23, 42, 0.06);
+            --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+            --sans: "Inter", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+            --radius: 12px;
+        }
+
+        * { box-sizing: border-box; }
+        html, body {
+            margin: 0;
+            padding: 0;
+            background: radial-gradient(ellipse at top right, #e8f1ff 0%, var(--bg-canvas) 58%);
+            color: var(--text-primary);
+            font-family: var(--sans);
+            font-size: 13.5px;
+            line-height: 1.5;
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .tabular { font-variant-numeric: tabular-nums; font-family: var(--mono); }
+        .muted { color: var(--text-secondary); }
+        .dim { color: var(--text-muted); }
+
+        /* Top Command Bar */
+        .topbar {
+            position: sticky;
+            top: 0;
+            z-index: 40;
+            background: rgba(255, 255, 255, 0.92);
+            border-bottom: 1px solid var(--border-subtle);
+            box-shadow: 0 1px 6px rgba(15, 23, 42, 0.04);
+            padding: 10px 22px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            backdrop-filter: blur(10px);
+        }
+
+        .brand-wrap { display: flex; align-items: center; gap: 12px; min-width: 0; }
+        .brand-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #eff6ff, #dbeafe);
+            border: 1px solid var(--blue-border);
+            display: grid;
+            place-items: center;
+            color: var(--blue);
+            flex-shrink: 0;
+        }
+        .brand-title {
+            font-size: 15px;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .brand-sub {
+            font-size: 11.5px;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin-top: 2px;
+        }
+
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 2px 9px;
+            border-radius: 999px;
+            font-size: 10.5px;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            border: 1px solid transparent;
+        }
+        .status-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+        .st-RUNNING { background: var(--green-soft); color: var(--green); border-color: var(--green-border); }
+        .st-RUNNING .status-dot { animation: pulse-dot 1.4s infinite; }
+        .st-PAUSED { background: var(--amber-soft); color: var(--amber); border-color: var(--amber-border); }
+        .st-COMPLETED { background: var(--blue-soft); color: var(--blue); border-color: var(--blue-border); }
+        .st-ERROR { background: var(--red-soft); color: var(--red); border-color: var(--red-border); }
+        .st-IDLE { background: #f1f5f9; color: var(--text-secondary); border-color: var(--border-subtle); }
+
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        .chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 1px 8px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 500;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-secondary);
+        }
+        .chip-ok { background: var(--green-soft); color: #047857; border-color: var(--green-border); }
+        .chip-warn { background: var(--amber-soft); color: #b45309; border-color: var(--amber-border); }
+        .chip-err { background: var(--red-soft); color: #b91c1c; border-color: var(--red-border); }
+        .chip-blue { background: var(--blue-soft); color: var(--blue-strong); border-color: var(--blue-border); }
+
+        .controls-wrap {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+        }
+        .controls-divider {
+            width: 1px;
+            height: 22px;
+            background: var(--border-subtle);
+            margin: 0 2px;
+        }
+        #veriSetiSecici {
+            max-width: 250px;
+            text-overflow: ellipsis;
+        }
+        select, input[type="text"], input[type="search"] {
+            background: var(--bg-surface);
+            color: var(--text-primary);
+            border: 1px solid var(--border-strong);
+            border-radius: 8px;
+            padding: 6px 10px;
+            font-size: 12px;
+            font-family: var(--sans);
+            outline: none;
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+        select:disabled { opacity: 0.55; cursor: not-allowed; background: var(--bg-elevated); }
+        select:focus, input:focus {
+            border-color: var(--blue);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+        }
+
+        button {
+            border: 1px solid transparent;
+            border-radius: 8px;
+            padding: 6px 13px;
+            font-size: 12px;
+            font-weight: 600;
+            font-family: var(--sans);
+            cursor: pointer;
+            transition: background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        button:disabled { opacity: 0.45; cursor: not-allowed; }
+        .btn-start { background: var(--green); color: #ffffff; box-shadow: 0 1px 2px rgba(5, 150, 105, 0.2); }
+        .btn-start:hover:not(:disabled) { background: #047857; }
+        .btn-pause { background: var(--amber-soft); color: #b45309; border-color: var(--amber-border); }
+        .btn-pause:hover:not(:disabled) { background: #fef3c7; }
+        .btn-reset { background: var(--red-soft); color: var(--red); border-color: var(--red-border); }
+        .btn-reset:hover:not(:disabled) { background: #fee2e2; }
+        .btn-secondary { background: var(--bg-surface); color: var(--text-primary); border-color: var(--border-strong); }
+        .btn-secondary:hover:not(:disabled) { background: var(--bg-elevated); border-color: var(--blue); color: var(--blue); }
+        .btn-primary { background: var(--blue); color: #ffffff; box-shadow: 0 1px 2px rgba(37, 99, 235, 0.2); }
+        .btn-primary:hover:not(:disabled) { background: var(--blue-strong); }
+        .btn-sm { padding: 4px 10px; font-size: 11.5px; }
+        .btn-active { background: var(--blue-soft) !important; color: var(--blue-strong) !important; border-color: var(--blue-border) !important; }
+
+        /* Shell Layout */
+        .app-shell {
+            display: grid;
+            grid-template-columns: 236px minmax(0, 1fr);
+            min-height: calc(100vh - 64px);
+        }
+
+        .sidebar {
+            background: var(--bg-surface);
+            border-right: 1px solid var(--border-subtle);
+            padding: 16px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .nav-section-title {
+            font-size: 10.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.07em;
+            color: var(--text-muted);
+            padding: 4px 10px 8px;
+        }
+        .nav-btn {
+            width: 100%;
+            justify-content: flex-start;
+            background: transparent;
+            color: var(--text-secondary);
+            padding: 9px 11px;
+            border-radius: 9px;
+            font-weight: 500;
+            font-size: 13px;
+            border: 1px solid transparent;
+            gap: 9px;
+        }
+        .nav-btn svg { flex-shrink: 0; opacity: 0.72; }
+        .nav-btn:hover { background: var(--bg-elevated); color: var(--text-primary); }
+        .nav-btn.active {
+            background: var(--blue-soft);
+            color: var(--blue-strong);
+            border-color: var(--blue-border);
+            font-weight: 600;
+        }
+        .nav-btn.active svg { opacity: 1; color: var(--blue); }
+
+        .sidebar-export-box {
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid var(--border-subtle);
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        .btn-docx-full {
+            width: 100%;
+            justify-content: center;
+            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+            color: #ffffff;
+            padding: 9px 12px;
+            border-radius: 9px;
+            font-size: 12.5px;
+            font-weight: 600;
+            box-shadow: 0 2px 6px rgba(37, 99, 235, 0.22);
+        }
+        .btn-docx-full:hover:not(:disabled) {
+            background: linear-gradient(135deg, #1d4ed8, #1e40af);
+            box-shadow: 0 4px 10px rgba(37, 99, 235, 0.28);
+        }
+        .sidebar-export-hint {
+            font-size: 10.5px;
+            color: var(--text-muted);
+            text-align: center;
+            line-height: 1.35;
+        }
+
+        .sidebar-footer {
+            margin-top: auto;
+            padding: 12px;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border-subtle);
+            border-radius: 10px;
+            font-size: 11.5px;
+            color: var(--text-secondary);
+        }
+
+        .main-content {
+            padding: 20px 24px 32px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            min-width: 0;
+        }
+
+        /* Alert Banner */
+        .banner {
+            padding: 10px 14px;
+            border-radius: 10px;
+            font-size: 12.5px;
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .banner.show { display: flex; }
+        .banner-warn { background: var(--amber-soft); border: 1px solid var(--amber-border); color: #92400e; }
+        .banner-err { background: var(--red-soft); border: 1px solid var(--red-border); color: #991b1b; }
+        .banner-info { background: var(--blue-soft); border: 1px solid var(--blue-border); color: #1e40af; }
+
+        /* Cards & Grids */
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius);
+            padding: 18px 20px;
+            box-shadow: var(--shadow-card);
+            transition: box-shadow 0.2s ease;
+        }
+        .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 14px;
+            flex-wrap: wrap;
+        }
+        .card-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--text-primary);
+            letter-spacing: -0.01em;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .scope-tag {
+            font-size: 10px;
+            font-weight: 600;
+            text-transform: uppercase;
+            padding: 2px 7px;
+            border-radius: 999px;
+            letter-spacing: 0.04em;
+        }
+        .tag-live { background: var(--green-soft); color: #047857; border: 1px solid var(--green-border); }
+        .tag-cum { background: var(--blue-soft); color: var(--blue-strong); border: 1px solid var(--blue-border); }
+        .tag-est { background: var(--amber-soft); color: #b45309; border: 1px solid var(--amber-border); }
+        .tag-crit { background: var(--red-soft); color: #b91c1c; border: 1px solid var(--red-border); }
+
+        .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+        .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+        .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+        .grid-5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
+        .grid-6 { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; }
+
+        .kpi-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-left: 3.5px solid var(--border-strong);
+            border-radius: var(--radius);
+            padding: 15px 18px;
+            box-shadow: var(--shadow-card);
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            transition: box-shadow 0.2s ease;
+        }
+        .kpi-card:hover { box-shadow: var(--shadow-hover); }
+        .kpi-blue { border-left-color: var(--blue); }
+        .kpi-green { border-left-color: var(--green); }
+        .kpi-red { border-left-color: var(--red); }
+        .kpi-amber { border-left-color: var(--amber); }
+        .kpi-indigo { border-left-color: var(--indigo); }
+
+        .kpi-label {
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+        }
+        .kpi-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--text-primary);
+            font-variant-numeric: tabular-nums;
+            font-family: var(--mono);
+            line-height: 1.2;
+            letter-spacing: -0.02em;
+        }
+        .kpi-sub { font-size: 11.5px; color: var(--text-muted); }
+
+        /* Unified Telemetry Bar (Traffic + Hardware on Overview) */
+        .telemetry-strip {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-card);
+            padding: 12px 16px;
+            display: grid;
+            grid-template-columns: repeat(7, minmax(0, 1fr));
+            gap: 0;
+        }
+        .ts-item {
+            padding: 2px 12px;
+            border-right: 1px solid #f1f5f9;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            min-width: 0;
+        }
+        .ts-item:first-child { padding-left: 4px; }
+        .ts-item:last-child { border-right: none; padding-right: 4px; }
+        .ts-label {
+            font-size: 11px;
+            font-weight: 500;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 4px;
+            white-space: nowrap;
+        }
+        .ts-val {
+            font-size: 15px;
+            font-weight: 700;
+            font-family: var(--mono);
+            font-variant-numeric: tabular-nums;
+            color: var(--text-primary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .ts-sub {
+            font-size: 10.5px;
+            color: var(--text-muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* Progress Strip */
+        .progress-panel {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-card);
+            padding: 14px 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 11px;
+        }
+        .progress-track {
+            width: 100%;
+            height: 10px;
+            background: #e2e8f0;
+            border-radius: 999px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #2563eb, #3b82f6, #10b981);
+            transition: width 0.25s ease;
+        }
+        .progress-metrics {
+            display: grid;
+            grid-template-columns: repeat(8, minmax(0, 1fr));
+            gap: 0;
+            padding-top: 4px;
+            border-top: 1px solid #f1f5f9;
+        }
+        .progress-metrics .pm-item {
+            background: transparent;
+            border: none;
+            border-right: 1px solid #f1f5f9;
+            border-radius: 0;
+            padding: 4px 10px;
+        }
+        .progress-metrics .pm-item:first-child { padding-left: 2px; }
+        .progress-metrics .pm-item:last-child { border-right: none; padding-right: 2px; }
+
+        .pm-item {
+            background: var(--bg-elevated);
+            border: 1px solid var(--border-subtle);
+            border-radius: 9px;
+            padding: 9px 12px;
+        }
+        .pm-label {
+            font-size: 11px;
+            font-weight: 500;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 4px;
+        }
+        .pm-val {
+            font-size: 14px;
+            font-weight: 700;
+            font-family: var(--mono);
+            font-variant-numeric: tabular-nums;
+            color: var(--text-primary);
+            margin-top: 2px;
+        }
+        .mini-pill {
+            font-size: 9.5px;
+            font-weight: 600;
+            padding: 1px 5px;
+            border-radius: 999px;
+            background: var(--blue-soft);
+            color: var(--blue-strong);
+        }
+
+        /* Tables */
+        .table-wrap {
+            overflow: auto;
+            border: 1px solid var(--border-subtle);
+            border-radius: 10px;
+            background: var(--bg-surface);
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12.5px;
+            text-align: left;
+        }
+        th {
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            background: var(--bg-elevated);
+            color: var(--text-secondary);
+            font-weight: 600;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--border-subtle);
+            white-space: nowrap;
+        }
+        th.sortable { cursor: pointer; user-select: none; }
+        th.sortable:hover { color: var(--blue); }
+        td {
+            padding: 8px 12px;
+            border-bottom: 1px solid #f1f5f9;
+            vertical-align: middle;
+            color: var(--text-primary);
+        }
+        tbody tr:hover { background: #f8fafc; }
+        .row-tam { border-left: 3px solid var(--green); background: #f0fdf4; }
+        .row-tur { border-left: 3px solid var(--amber); background: #fffbeb; }
+        .row-hata { border-left: 3px solid var(--red); background: #fef2f2; }
+        .row-active-model { background: var(--blue-soft); }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        .badge-green { background: var(--green-soft); color: #047857; border: 1px solid var(--green-border); }
+        .badge-amber { background: var(--amber-soft); color: #b45309; border: 1px solid var(--amber-border); }
+        .badge-red { background: var(--red-soft); color: #b91c1c; border: 1px solid var(--red-border); }
+        .badge-blue { background: var(--blue-soft); color: var(--blue-strong); border: 1px solid var(--blue-border); }
+        .badge-neutral { background: #f1f5f9; color: var(--text-secondary); border: 1px solid var(--border-subtle); }
+
+        .tab-panel { display: none; flex-direction: column; gap: 18px; }
+        .tab-panel.active { display: flex; }
+
+        /* Chart Container */
+        .chart-box { position: relative; width: 100%; height: 270px; }
+        .chart-box-tall { position: relative; width: 100%; height: 380px; }
+        .chart-box-34 { position: relative; width: 100%; height: 560px; }
+        .chart-empty {
+            position: absolute;
+            inset: 0;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-muted);
+            font-size: 12.5px;
+            background: rgba(248, 250, 252, 0.9);
+            border-radius: 8px;
+            text-align: center;
+            padding: 12px;
+        }
+        .chart-empty.show { display: flex; }
+
+        /* Confusion Matrix Canvas */
+        .cm-wrapper {
+            position: relative;
+            overflow: auto;
+            background: #ffffff;
+            border: 1px solid var(--border-subtle);
+            border-radius: 10px;
+            padding: 14px;
+        }
+        .cm-tooltip {
+            position: fixed;
+            z-index: 80;
+            pointer-events: none;
+            display: none;
+            background: #ffffff;
+            color: var(--text-primary);
+            border: 1px solid var(--border-strong);
+            border-radius: 10px;
+            padding: 10px 12px;
+            font-size: 12px;
+            box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+            min-width: 230px;
+        }
+        .cm-inspector {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 10px 14px;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border-subtle);
+            border-radius: 8px;
+            font-size: 12.5px;
+        }
+
+        .core-bars { display: grid; grid-template-columns: repeat(auto-fill, minmax(115px, 1fr)); gap: 10px; }
+        .core-item { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 8px 10px; }
+        .mini-bar-bg { height: 6px; background: #e2e8f0; border-radius: 99px; overflow: hidden; margin-top: 6px; }
+        .mini-bar-fg { height: 100%; background: var(--blue); border-radius: 99px; }
+
+        .pagination {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 12px;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        code {
+            background: #f1f5f9;
+            color: var(--blue-strong);
+            padding: 1px 5px;
+            border-radius: 4px;
+            font-family: var(--mono);
+            font-size: 11.5px;
+        }
+
+        @media (max-width: 1360px) {
+            .telemetry-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 0; }
+            .telemetry-strip .ts-item { border-bottom: 1px solid #f1f5f9; padding-bottom: 8px; }
+            .progress-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 0; }
+            .grid-6, .grid-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        }
+        @media (max-width: 1080px) {
+            .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        @media (max-width: 960px) {
+            .app-shell { grid-template-columns: 1fr; }
+            .sidebar {
+                flex-direction: row;
+                overflow-x: auto;
+                border-right: none;
+                border-bottom: 1px solid var(--border-subtle);
+                padding: 8px 12px;
+            }
+            .nav-section-title, .sidebar-footer { display: none; }
+            .nav-btn { width: auto; white-space: nowrap; }
+            .grid-2, .grid-3, .grid-4, .grid-5, .grid-6 { grid-template-columns: 1fr; }
+            .progress-metrics, .telemetry-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .controls-divider { display: none; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Top SOC Command Bar -->
+    <header class="topbar">
+        <div class="brand-wrap">
+            <div class="brand-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                    <path d="M9 12l2 2 4-4"></path>
+                </svg>
+            </div>
+            <div>
+                <div class="brand-title">
+                    <span>Pi-4B IoT IDS</span>
+                    <span id="statusBadge" class="status-pill st-IDLE"><span class="status-dot"></span><span id="statusBadgeText">IDLE</span></span>
+                </div>
+                <div class="brand-sub">
+                    <span id="cihazBilgi">Donanım: Yükleniyor...</span>
+                    <span id="wsBadge" class="chip chip-warn">WS: Bağlanıyor</span>
+                    <span id="cpBadge" class="chip">Checkpoint: Kontrol ediliyor</span>
+                    <span id="headerModelEnergyBadge" class="chip chip-blue">Model: — | Enerji: —</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="controls-wrap">
+            <select id="veriSetiSecici" onchange="updateStartButtonLabel()" title="Veri Seti Seçimi"></select>
+            <select id="modelSecici" onchange="modelDegistir()" title="Hafif 1D-CNN TFLite Varyantı"></select>
+            <select id="hizSecici" onchange="hizGuncelle()" title="Akış Hızı">
+                <option value="0" selected>Turbo (0 ms - Tam 100K)</option>
+                <option value="0.005">Hızlı (5 ms / paket)</option>
+                <option value="0.05">Normal (50 ms / paket)</option>
+                <option value="0.2">Yavaş (200 ms / paket)</option>
+            </select>
+            <span class="controls-divider" aria-hidden="true"></span>
+            <button id="btnStart" class="btn-start" onclick="analiziBaslat()">Başlat</button>
+            <button id="btnPause" class="btn-pause" onclick="analiziDurdur()" disabled>Durdur</button>
+            <button id="btnReset" class="btn-reset" onclick="analiziSifirla()">Sıfırla</button>
+        </div>
+    </header>
+
+    <div class="app-shell">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="nav-section-title">Görünümler</div>
+            <button class="nav-btn active" data-tab="overview" onclick="sekmeDegistir('overview')">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+                <span>Ana Dashboard</span>
+            </button>
+            <button class="nav-btn" data-tab="model" onclick="sekmeDegistir('model')">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+                <span>Model & Dağılım</span>
+            </button>
+            <button class="nav-btn" data-tab="errors" onclick="sekmeDegistir('errors')">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/><path d="M9 3v18"/><path d="M15 3v18"/></svg>
+                <span>Hata & 34×34 Matris</span>
+            </button>
+            <button class="nav-btn" data-tab="hardware" onclick="sekmeDegistir('hardware')">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg>
+                <span>Donanım & Enerji</span>
+            </button>
+            <button class="nav-btn" data-tab="reports" onclick="sekmeDegistir('reports')">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                <span>Raporlar</span>
+            </button>
+
+            <div class="sidebar-export-box">
+                <button id="btnExportFullDocxSidebar" class="btn-docx-full" onclick="indirTamWordRaporu(this)">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M12 18v-6"/><path d="M9 15l3 3 3-3"/></svg>
+                    <span>Tam Word Raporu (.docx)</span>
+                </button>
+                <div class="sidebar-export-hint">Tüm 5 sekme, tablolar, açıklamalar ve özel değerlendirmeler</div>
+            </div>
+
+            <div class="sidebar-footer">
+                <div style="font-weight:700; color:var(--text-primary); margin-bottom:4px; font-size:12px;">Aktif Model & Kayıt</div>
+                <div id="sidebarModelInfo">Hafif 1D-CNN TFLite</div>
+                <div id="sidebarModelSize" class="tabular chip chip-blue" style="margin-top:6px;">Boyut: —</div>
+                <div id="sidebarCpInfo" class="dim" style="margin-top:7px; font-size:11px;">Kayıt aralığı: 25.000</div>
+                <div id="sidebarByteInfo" class="tabular dim" style="margin-top:2px; font-size:11px;">Ofset: —</div>
+            </div>
+        </aside>
+
+        <!-- Main Workspace -->
+        <main class="main-content">
+            <div id="errorBanner" class="banner banner-err">
+                <span id="errorBannerText"></span>
+                <button class="btn-sm btn-secondary" onclick="this.parentElement.classList.remove('show')">Kapat</button>
+            </div>
+            <div id="warnBanner" class="banner banner-warn">
+                <span id="warnBannerText"></span>
+                <button class="btn-sm btn-secondary" onclick="this.parentElement.classList.remove('show')">Kapat</button>
+            </div>
+
+            <!-- Global Test Progress Telemetry Strip -->
+            <section class="progress-panel">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                        <strong style="font-size:13.5px; color:var(--text-primary);">Test İlerleme Durumu</strong>
+                        <span id="durumMetni" class="muted" style="font-size:12.5px;">Hazır — Veri seti seçip Başlat'a basın</span>
+                    </div>
+                    <div class="tabular" style="font-size:13px; color:var(--blue); font-weight:700;" id="ilerlemeYuzde">0 / 0 (%0.00)</div>
+                </div>
+                <div class="progress-track">
+                    <div id="ilerlemeCubugu" class="progress-fill"></div>
+                </div>
+                <div class="progress-metrics">
+                    <div class="pm-item">
+                        <div class="pm-label"><span>Toplam Örnek</span></div>
+                        <div id="progTotal" class="pm-val">—</div>
+                    </div>
+                    <div class="pm-item">
+                        <div class="pm-label"><span>İşlenen</span><span id="scopeProcessedTag" class="mini-pill">KÜM</span></div>
+                        <div id="progProcessed" class="pm-val">—</div>
+                    </div>
+                    <div class="pm-item">
+                        <div class="pm-label"><span>Kalan</span></div>
+                        <div id="progRemaining" class="pm-val">—</div>
+                    </div>
+                    <div class="pm-item">
+                        <div class="pm-label"><span>Tamamlanma</span></div>
+                        <div id="progPct" class="pm-val" style="color:var(--blue);">—</div>
+                    </div>
+                    <div class="pm-item">
+                        <div class="pm-label"><span>Geçen Süre</span></div>
+                        <div id="progElapsed" class="pm-val">—</div>
+                    </div>
+                    <div class="pm-item">
+                        <div class="pm-label"><span>Kalan (ETA)</span></div>
+                        <div id="progEta" class="pm-val">—</div>
+                    </div>
+                    <div class="pm-item">
+                        <div class="pm-label"><span>Ort. Hız</span></div>
+                        <div id="progAvgSpeed" class="pm-val">—</div>
+                    </div>
+                    <div class="pm-item">
+                        <div class="pm-label"><span>Anlık Hız</span></div>
+                        <div id="progInstSpeed" class="pm-val" style="color:var(--green);">—</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 1: ANA DASHBOARD -->
+            <section id="tab-overview" class="tab-panel active">
+                <!-- Row 1: 4 Spacious Hero KPI Cards -->
+                <div class="grid-4">
+                    <div class="kpi-card kpi-blue">
+                        <div class="kpi-label"><span>Genel Doğruluk (34 Sınıf)</span><span class="scope-tag tag-cum" id="accScopeTag">KÜM</span></div>
+                        <div id="kpiAccuracy34" class="kpi-value" style="color:var(--blue);">—</div>
+                        <div id="kpiCorrectWrong" class="kpi-sub">Doğru / Yanlış bekleniyor</div>
+                    </div>
+                    <div class="kpi-card kpi-green">
+                        <div class="kpi-label"><span>Saldırı Yakalama (Recall)</span></div>
+                        <div id="kpiBinRecall" class="kpi-value" style="color:var(--green);">—</div>
+                        <div id="kpiBinPrecSpec" class="kpi-sub">Prec: — | Spec: —</div>
+                    </div>
+                    <div class="kpi-card kpi-red">
+                        <div class="kpi-label"><span>Kritik Kaçırma (FN)</span></div>
+                        <div id="kpiFnCount" class="kpi-value" style="color:var(--red);">—</div>
+                        <div id="kpiFpSubtype" class="kpi-sub">FP: — | Alt Tür: —</div>
+                    </div>
+                    <div class="kpi-card kpi-amber">
+                        <div class="kpi-label"><span>Model Gecikmesi (Ort / P95)</span></div>
+                        <div id="kpiLatency" class="kpi-value" style="color:var(--amber); font-size:20px;">—</div>
+                        <div id="kpiMacroF1Sub" class="kpi-sub">Macro F1: — | Boyut: —</div>
+                    </div>
+                </div>
+
+                <!-- Row 2: Single Unified Traffic & Hardware Telemetry Bar -->
+                <div class="telemetry-strip">
+                    <div class="ts-item">
+                        <div class="ts-label"><span>Tespit Edilen Saldırı</span></div>
+                        <div id="kpiAttacks" class="ts-val" style="color:var(--red);">—</div>
+                        <div id="kpiTrueAttacks" class="ts-sub">Gerçek: —</div>
+                    </div>
+                    <div class="ts-item">
+                        <div class="ts-label"><span>Temiz Trafik (BENIGN)</span></div>
+                        <div id="kpiBenign" class="ts-val" style="color:var(--green);">—</div>
+                        <div id="kpiTrueBenign" class="ts-sub">Gerçek: —</div>
+                    </div>
+                    <div class="ts-item">
+                        <div class="ts-label"><span>Pi CPU</span></div>
+                        <div id="ovHwCpu" class="ts-val" style="color:var(--blue);">—</div>
+                        <div class="ts-sub">Anlık yük</div>
+                    </div>
+                    <div class="ts-item">
+                        <div class="ts-label"><span>Süreç RAM</span></div>
+                        <div id="ovHwRam" class="ts-val" style="color:var(--indigo);">—</div>
+                        <div class="ts-sub">Bellek kullanımı</div>
+                    </div>
+                    <div class="ts-item">
+                        <div class="ts-label"><span>Tahmini Güç</span></div>
+                        <div id="ovHwWatt" class="ts-val" style="color:var(--amber);">—</div>
+                        <div class="ts-sub">Pi 4B modeli</div>
+                    </div>
+                    <div class="ts-item">
+                        <div class="ts-label"><span>Toplam Enerji</span></div>
+                        <div id="ovHwEnergy" class="ts-val" style="color:var(--green); font-size:13.5px;">—</div>
+                        <div class="ts-sub">Paket başı dahil</div>
+                    </div>
+                    <div class="ts-item">
+                        <div class="ts-label"><span>Sıcaklık</span><span id="ovTempTag" class="mini-pill">SENSÖR</span></div>
+                        <div id="ovHwTemp" class="ts-val">—</div>
+                        <div class="ts-sub">Donanım sensörü</div>
+                    </div>
+                </div>
+
+                <!-- Attack Distribution Charts -->
+                <div class="grid-3">
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">BENIGN vs Saldırı Dağılımı</span>
+                            <span class="muted" style="font-size:11.5px;">Gerçek ve Tahmin</span>
+                        </div>
+                        <div class="chart-box"><canvas id="chartBenignAttack"></canvas><div id="emptyBenignAttack" class="chart-empty show">Veri bekleniyor...</div></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">En Sık Görülen 10 Saldırı</span>
+                            <span class="muted" style="font-size:11.5px;">Gerçek Etiket</span>
+                        </div>
+                        <div class="chart-box"><canvas id="chartTop10Attacks"></canvas><div id="emptyTop10Attacks" class="chart-empty show">Veri bekleniyor...</div></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">En Az Görülen 10 Saldırı</span>
+                            <span class="muted" style="font-size:11.5px;">Görülen Sınıflar</span>
+                        </div>
+                        <div class="chart-box"><canvas id="chartLeast10Attacks"></canvas><div id="emptyLeast10Attacks" class="chart-empty show">Veri bekleniyor...</div></div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-title">Saldırı Türlerine Göre Örnek Sayısı (Tüm Görülen Saldırılar)</span>
+                        <span class="muted" style="font-size:11.5px;">Gerçek (Mavi) vs Model Tahmini (Kırmızı)</span>
+                    </div>
+                    <div class="chart-box-tall"><canvas id="chartAllAttackCounts"></canvas><div id="emptyAllAttackCounts" class="chart-empty show">Veri bekleniyor...</div></div>
+                </div>
+
+                <!-- Real-Time Prediction Table -->
+                <div class="card">
+                    <div class="card-header">
+                        <div>
+                            <span class="card-title">Gerçek Zamanlı Tahmin Akışı (Son 200 Tahmin)</span>
+                            <div class="muted" style="font-size:11.5px; margin-top:2px;">Güven (%) model olasılığıdır; gerçek doğruluk Durum sütununda ayrıca gösterilir.</div>
+                        </div>
+                        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+                            <select id="recentFilterClass" onchange="yukleSonTahminler()" title="Sınıfa Göre Filtrele">
+                                <option value="">Tüm Sınıflar</option>
+                            </select>
+                            <select id="recentFilterStatus" onchange="yukleSonTahminler()" title="Duruma Göre Filtrele">
+                                <option value="">Tüm Durumlar</option>
+                                <option value="hatali">Yalnızca Hatalı Tahminler</option>
+                                <option value="tam">Tam İsabet (Yeşil)</option>
+                                <option value="tur_farki">Alt Tür Farkı (Turuncu)</option>
+                                <option value="hata">Binary Hata FP/FN (Kırmızı)</option>
+                            </select>
+                            <select id="recentSort" onchange="yukleSonTahminler()" title="Sıralama">
+                                <option value="seq_desc">En Yeni Üstte</option>
+                                <option value="guven_desc">Güven Skoruna Göre (Azalan)</option>
+                                <option value="guven_asc">Güven Skoruna Göre (Artan)</option>
+                                <option value="sure_desc">Karar Süresine Göre (Azalan)</option>
+                                <option value="sure_asc">Karar Süresine Göre (Artan)</option>
+                            </select>
+                            <button id="btnAutoRefreshRecent" class="btn-sm btn-secondary btn-active" onclick="toggleRecentAuto()">Oto-Yenile: Açık</button>
+                        </div>
+                    </div>
+                    <div class="table-wrap" style="max-height:410px;">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Sıra</th>
+                                    <th>Model Tahmini</th>
+                                    <th>Gerçek Etiket</th>
+                                    <th>Güven</th>
+                                    <th>Süre (Model / E2E)</th>
+                                    <th>Durum</th>
+                                </tr>
+                            </thead>
+                            <tbody id="paketTablosu">
+                                <tr><td colspan="6" class="muted" style="text-align:center; padding:18px;">Henüz tahmin verisi yok.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 2: MODEL & DAĞILIM ANALİZİ -->
+            <section id="tab-model" class="tab-panel">
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">Binary Saldırı / Normal Trafik Değerlendirmesi</span>
+                            <span class="muted" style="font-size:11.5px;">Saldırı vs BENIGN</span>
+                        </div>
+                        <div class="grid-3" style="margin-bottom:12px;">
+                            <div class="pm-item"><div class="pm-label">Binary Accuracy</div><div id="mBinAcc" class="pm-val" style="color:var(--blue);">—</div></div>
+                            <div class="pm-item"><div class="pm-label">Binary Precision</div><div id="mBinPrec" class="pm-val" style="color:var(--green);">—</div></div>
+                            <div class="pm-item"><div class="pm-label">Binary Recall</div><div id="mBinRec" class="pm-val" style="color:var(--green);">—</div></div>
+                            <div class="pm-item"><div class="pm-label">Binary F1-Score</div><div id="mBinF1" class="pm-val" style="color:var(--blue);">—</div></div>
+                            <div class="pm-item"><div class="pm-label">Specificity (TNR)</div><div id="mBinSpec" class="pm-val" style="color:var(--indigo);">—</div></div>
+                            <div class="pm-item"><div class="pm-label">FPR / FNR</div><div id="mBinFprFnr" class="pm-val" style="color:var(--amber); font-size:12.5px;">—</div></div>
+                        </div>
+                        <div class="grid-4">
+                            <div class="pm-item"><div class="pm-label">TP (Doğru Saldırı)</div><div id="mTp" class="pm-val" style="color:var(--green);">—</div></div>
+                            <div class="pm-item"><div class="pm-label">TN (Doğru Temiz)</div><div id="mTn" class="pm-val" style="color:var(--green);">—</div></div>
+                            <div class="pm-item"><div class="pm-label">FP (Yanlış Alarm)</div><div id="mFp" class="pm-val" style="color:var(--amber);">—</div></div>
+                            <div class="pm-item"><div class="pm-label">FN (Kaçırılan)</div><div id="mFn" class="pm-val" style="color:var(--red);">—</div></div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">34 Sınıflı Çoklu Sınıflandırma Metrikleri</span>
+                            <span id="mSeenClassesBadge" class="scope-tag tag-cum">0 / 34 SINIF</span>
+                        </div>
+                        <div class="grid-3" style="margin-bottom:12px;">
+                            <div class="pm-item"><div class="pm-label">Accuracy (34 Sınıf)</div><div id="mMcAcc" class="pm-val" style="color:var(--blue);">—</div></div>
+                            <div class="pm-item"><div class="pm-label">Macro Precision (34)</div><div id="mMacroP" class="pm-val">—</div></div>
+                            <div class="pm-item"><div class="pm-label">Macro Recall (34)</div><div id="mMacroR" class="pm-val">—</div></div>
+                            <div class="pm-item"><div class="pm-label">Macro F1-Score (34)</div><div id="mMacroF1" class="pm-val" style="color:var(--indigo);">—</div></div>
+                            <div class="pm-item"><div class="pm-label">Weighted Precision</div><div id="mWeightedP" class="pm-val">—</div></div>
+                            <div class="pm-item"><div class="pm-label">Weighted Recall</div><div id="mWeightedR" class="pm-val">—</div></div>
+                        </div>
+                        <div class="grid-4">
+                            <div class="pm-item"><div class="pm-label">Weighted F1</div><div id="mWeightedF1" class="pm-val" style="color:var(--blue);">—</div></div>
+                            <div class="pm-item"><div class="pm-label">Aktif Macro P</div><div id="mActP" class="pm-val">—</div></div>
+                            <div class="pm-item"><div class="pm-label">Aktif Macro R</div><div id="mActR" class="pm-val">—</div></div>
+                            <div class="pm-item"><div class="pm-label">Aktif Macro F1</div><div id="mActF1" class="pm-val" style="color:var(--green);">—</div></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">Sınıf Bazlı Doğruluk / Recall Oranı (%)</span>
+                            <span class="muted" style="font-size:11.5px;">Görülen 34 Sınıf</span>
+                        </div>
+                        <div class="chart-box-34"><canvas id="chartClassAcc"></canvas><div id="emptyClassAcc" class="chart-empty show">Veri bekleniyor...</div></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">Sınıf Bazlı F1-Score (%)</span>
+                            <span class="muted" style="font-size:11.5px;">Görülen 34 Sınıf</span>
+                        </div>
+                        <div class="chart-box-34"><canvas id="chartClassF1"></canvas><div id="emptyClassF1" class="chart-empty show">Veri bekleniyor...</div></div>
+                    </div>
+                </div>
+
+                <div class="grid-4">
+                    <div class="card">
+                        <div class="card-header"><span class="card-title" style="color:var(--green);">En Başarılı 10 Sınıf</span></div>
+                        <div id="rankBest10" class="muted" style="font-size:12px;">Veri yok</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header"><span class="card-title" style="color:var(--red);">En Başarısız 10 Sınıf</span></div>
+                        <div id="rankWorst10" class="muted" style="font-size:12px;">Veri yok</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header"><span class="card-title" style="color:var(--blue);">En Fazla Örneğe Sahip 10</span></div>
+                        <div id="rankMostFreq" class="muted" style="font-size:12px;">Veri yok</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header"><span class="card-title" style="color:var(--amber);">En Az Örneğe Sahip 10</span></div>
+                        <div id="rankLeastFreq" class="muted" style="font-size:12px;">Veri yok</div>
+                    </div>
+                </div>
+
+                <!-- 34-Class Performance Table -->
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-title">Sınıf Bazlı Performans Tablosu (34 Sınıf ve BENIGN)</span>
+                        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                            <input type="search" id="classSearchInput" placeholder="Sınıf ara..." oninput="classPage=1; renderClassTable()">
+                            <select id="classPageSize" onchange="classPage=1; renderClassTable()">
+                                <option value="10">10 satır/sayfa</option>
+                                <option value="17" selected>17 satır/sayfa</option>
+                                <option value="34">Tümü (34)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th class="sortable" onclick="sortClassTable('class_name')">Sınıf</th>
+                                    <th class="sortable" onclick="sortClassTable('support')">Örnek Sayısı</th>
+                                    <th class="sortable" onclick="sortClassTable('predicted_count')">Tahmin</th>
+                                    <th class="sortable" onclick="sortClassTable('precision')">Precision</th>
+                                    <th class="sortable" onclick="sortClassTable('recall')">Recall</th>
+                                    <th class="sortable" onclick="sortClassTable('f1')">F1</th>
+                                    <th class="sortable" onclick="sortClassTable('correct')">Doğru</th>
+                                    <th class="sortable" onclick="sortClassTable('wrong')">Yanlış</th>
+                                    <th class="sortable" onclick="sortClassTable('fp')">FP</th>
+                                </tr>
+                            </thead>
+                            <tbody id="classPerfBody">
+                                <tr><td colspan="9" class="muted" style="text-align:center; padding:18px;">Veri bekleniyor...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="pagination">
+                        <span id="classPageInfo">—</span>
+                        <div style="display:flex; gap:6px;">
+                            <button class="btn-sm btn-secondary" onclick="changeClassPage(-1)">Önceki</button>
+                            <button class="btn-sm btn-secondary" onclick="changeClassPage(1)">Sonraki</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 100K Proportional Dataset Fidelity Validation Table -->
+                <div class="card">
+                    <div class="card-header">
+                        <div>
+                            <span class="card-title">100K Oransal Veri Seti Doğrulama Tablosu (DEV_Veri_Seti.csv vs test_100k_oransal.csv)</span>
+                            <div class="muted" style="font-size:11.5px; margin-top:2px;">DEV_Veri_Seti.csv içindeki 34 sınıfın tam yüzdesel oranlarına göre Hamilton metodu ve Knuth Algorithm S ile ayrıştırılmış, sızıntısız dağılım.</div>
+                        </div>
+                        <div id="distSummaryChips" style="display:flex; gap:6px; flex-wrap:wrap;"></div>
+                    </div>
+                    <div class="table-wrap" style="max-height:420px;">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Sınıf</th>
+                                    <th>DEV_Veri_Seti.csv Sayı</th>
+                                    <th>DEV Oranı (%)</th>
+                                    <th>test_100k_oransal.csv Sayı</th>
+                                    <th>100K Oranı (%)</th>
+                                    <th>Oransal Sapma (% Fark)</th>
+                                    <th>Eğitim Havuzu</th>
+                                </tr>
+                            </thead>
+                            <tbody id="distValidationBody">
+                                <tr><td colspan="8" class="muted" style="text-align:center; padding:18px;">Dağılım raporu yükleniyor...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 3: HATA ANALİZİ -->
+            <section id="tab-errors" class="tab-panel">
+                <div class="grid-4">
+                    <div class="kpi-card kpi-red">
+                        <div class="kpi-label"><span>False Negative (Kritik Hata)</span></div>
+                        <div id="errFn" class="kpi-value" style="color:var(--red);">—</div>
+                        <div id="errFnSub" class="kpi-sub">Saldırı → BENIGN kaçırma</div>
+                    </div>
+                    <div class="kpi-card kpi-amber">
+                        <div class="kpi-label"><span>False Positive (Yanlış Alarm)</span></div>
+                        <div id="errFp" class="kpi-value" style="color:var(--amber);">—</div>
+                        <div id="errFpSub" class="kpi-sub">BENIGN → Saldırı tahmini</div>
+                    </div>
+                    <div class="kpi-card kpi-blue">
+                        <div class="kpi-label"><span>Saldırı Alt Türü Hatası</span></div>
+                        <div id="errSubtype" class="kpi-value" style="color:var(--blue);">—</div>
+                        <div id="errSubtypeSub" class="kpi-sub">Saldırı yakalandı, sınıf yanlış</div>
+                    </div>
+                    <div class="kpi-card kpi-indigo">
+                        <div class="kpi-label"><span>Toplam Yanlış Tahmin</span></div>
+                        <div id="errTotal" class="kpi-value">—</div>
+                        <div id="errRateSub" class="kpi-sub">34 sınıf hata oranı: —</div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div>
+                            <span class="card-title">34×34 Confusion Matrix (Dikey: Gerçek Sınıf | Yatay: Tahmin Edilen)</span>
+                            <div class="muted" style="font-size:11.5px; margin-top:2px;">Hücre üzerine gelerek detayları inceleyin; sabitlemek için hücreye tıklayın.</div>
+                        </div>
+                        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                            <button id="cmModeRaw" class="btn-sm btn-secondary btn-active" onclick="setCmMode('raw')">Ham Sayı</button>
+                            <button id="cmModeNorm" class="btn-sm btn-secondary" onclick="setCmMode('norm')">Normalize (% Satır)</button>
+                            <button class="btn-sm btn-secondary" onclick="yukleConfusionMatrix()">Yenile</button>
+                        </div>
+                    </div>
+                    <div class="cm-wrapper">
+                        <canvas id="cmCanvas" width="980" height="720" style="display:block; max-width:100%; height:auto; cursor:crosshair;"></canvas>
+                        <div id="emptyCm" class="chart-empty show">Confusion Matrix için veri bekleniyor...</div>
+                    </div>
+                    <div id="cmPinnedInfo" class="cm-inspector" style="margin-top:12px;">
+                        <span class="muted">Seçili Hücre: Fare ile herhangi bir hücrenin üzerine gelin veya tıklayın.</span>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-title">En Sık Karıştırılan Sınıf Çiftleri (İlk 20)</span>
+                        <span class="muted" style="font-size:11.5px;">Köşegen dışı yüksek hatalar</span>
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Gerçek Sınıf</th>
+                                    <th>Tahmin Edilen Sınıf</th>
+                                    <th>Hata Türü</th>
+                                    <th>Hatalı Örnek</th>
+                                    <th>Gerçek Sınıf Payı</th>
+                                    <th>Toplam Hata Payı</th>
+                                </tr>
+                            </thead>
+                            <tbody id="confusedPairsBody">
+                                <tr><td colspan="7" class="muted" style="text-align:center; padding:18px;">Veri bekleniyor...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 4: DONANIM, ENERJİ & BOYUT -->
+            <section id="tab-hardware" class="tab-panel">
+                <div class="grid-4">
+                    <div class="kpi-card kpi-blue">
+                        <div class="kpi-label"><span>CPU Kullanımı</span></div>
+                        <div id="hwCpuVal" class="kpi-value" style="color:var(--blue);">—</div>
+                        <div id="hwCpuAvg" class="kpi-sub">Test ortalaması: —</div>
+                    </div>
+                    <div class="kpi-card kpi-indigo">
+                        <div class="kpi-label"><span>Süreç RAM Kullanımı</span></div>
+                        <div id="hwRamVal" class="kpi-value" style="color:var(--indigo);">—</div>
+                        <div id="hwRamPct" class="kpi-sub">Oran: —</div>
+                    </div>
+                    <div class="kpi-card kpi-amber">
+                        <div class="kpi-label"><span>Tahmini Güç Tüketimi</span></div>
+                        <div id="hwWattVal" class="kpi-value" style="color:var(--amber);">—</div>
+                        <div id="hwWattNote" class="kpi-sub">Fiziksel sensör değildir</div>
+                    </div>
+                    <div class="kpi-card kpi-green">
+                        <div class="kpi-label"><span>Anlık / Ort. Hız (PPS)</span></div>
+                        <div id="hwPpsVal" class="kpi-value" style="color:var(--green); font-size:18px;">—</div>
+                        <div id="hwLatSub" class="kpi-sub">Anlık/Ort karar: —</div>
+                    </div>
+                </div>
+
+                <!-- Energy & Model Size KPIs -->
+                <div class="grid-4">
+                    <div class="kpi-card kpi-green">
+                        <div class="kpi-label"><span>Toplam Tahmini Enerji</span></div>
+                        <div id="hwEnergyTotal" class="kpi-value" style="color:var(--green);">—</div>
+                        <div id="hwEnergyMwh" class="kpi-sub">mWh: —</div>
+                    </div>
+                    <div class="kpi-card kpi-amber">
+                        <div class="kpi-label"><span>Paket Başına Enerji</span></div>
+                        <div id="hwEnergyPerPkt" class="kpi-value" style="color:var(--amber);">—</div>
+                        <div id="hwEnergyNote" class="kpi-sub">1.000 paket: —</div>
+                    </div>
+                    <div class="kpi-card kpi-blue">
+                        <div class="kpi-label"><span>Aktif TFLite Model Boyutu</span></div>
+                        <div id="hwModelSizeVal" class="kpi-value" style="color:var(--blue);">—</div>
+                        <div id="hwModelCompSub" class="kpi-sub">Keras sıkıştırma: —</div>
+                    </div>
+                    <div class="kpi-card kpi-indigo">
+                        <div class="kpi-label"><span>Mimari & Parametreler</span></div>
+                        <div id="hwModelParamsVal" class="kpi-value" style="color:var(--indigo); font-size:19px;">—</div>
+                        <div id="hwModelQuantSub" class="kpi-sub">Sıcaklık / CPU Frekans: —</div>
+                    </div>
+                </div>
+
+                <!-- Multi-Precision Model Benchmark Comparison Table -->
+                <div class="card">
+                    <div class="card-header">
+                        <div>
+                            <span class="card-title">Hafif 1D-CNN Boyut, Gecikme, Enerji & Doğruluk Karşılaştırması (100K Test Seti)</span>
+                            <div class="muted" style="font-size:11.5px; margin-top:2px;">Eğitim sonrası tutulan <code>test_100k_oransal.csv</code> üzerindeki TFLite FP32 / FP16 / INT8 ölçüm sonuçları.</div>
+                        </div>
+                        <span id="hwBackendBadge" class="chip chip-blue">Çıkarım Motoru: —</span>
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Varyant</th>
+                                    <th>Kuantizasyon Modu</th>
+                                    <th>Boyut (KB / Byte)</th>
+                                    <th>Sıkıştırma (Keras)</th>
+                                    <th>34-Sınıf Doğruluk</th>
+                                    <th>Macro F1</th>
+                                    <th>Binary Recall</th>
+                                    <th>Ort. Gecikme (ms)</th>
+                                    <th>P95 Gecikme (ms)</th>
+                                    <th>Enerji (µJ/pkt)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="modelVariantsBody">
+                                <tr><td colspan="10" class="muted" style="text-align:center; padding:18px;">Model kıyaslama verisi yükleniyor...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Hardware Time-Series Charts -->
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">CPU (%) ve RAM (MB) Zaman Serisi</span>
+                            <span class="muted" style="font-size:11.5px;">Son 120 örnek</span>
+                        </div>
+                        <div class="chart-box"><canvas id="chartHwCpuRam"></canvas><div id="emptyHwCpuRam" class="chart-empty show">Donanım geçmişi toplanıyor...</div></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">Sıcaklık (°C) ve Tahmini Güç (W) / Hız (pps)</span>
+                            <span id="hwTempChartNote" class="muted" style="font-size:11.5px;">Gerçek sensör kontrolü</span>
+                        </div>
+                        <div class="chart-box"><canvas id="chartHwTempPower"></canvas><div id="emptyHwTempPower" class="chart-empty show">Donanım geçmişi toplanıyor...</div></div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-title">Çekirdek Başına CPU Kullanımı</span>
+                        <span id="hwSysMemNote" class="muted" style="font-size:11.5px;">Sistem belleği bilgisi</span>
+                    </div>
+                    <div id="coreBarsContainer" class="core-bars">
+                        <div class="muted">Yükleniyor...</div>
+                    </div>
+                </div>
+
+                <!-- Latency Percentiles & Scope Separation -->
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">Gecikme Dağılımı (Min / P50 / P90 / P95 / P99 / Max)</span>
+                            <span class="muted" style="font-size:11.5px;">O(1) Histogram</span>
+                        </div>
+                        <div class="table-wrap">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Ölçüm Kapsamı</th>
+                                        <th>Min</th>
+                                        <th>Ort.</th>
+                                        <th>P50</th>
+                                        <th>P90</th>
+                                        <th>P95</th>
+                                        <th>P99</th>
+                                        <th>Max</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="latencyTableBody">
+                                    <tr><td colspan="8" class="muted" style="text-align:center; padding:18px;">Veri bekleniyor...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div id="latencyScopeNote" class="muted" style="font-size:11.5px; margin-top:10px; line-height:1.5;"></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">Model Çıkarımı vs Uçtan Uca Gecikme (ms)</span>
+                            <span class="muted" style="font-size:11.5px;">P50 / P90 / P95 / P99</span>
+                        </div>
+                        <div class="chart-box"><canvas id="chartLatency"></canvas><div id="emptyLatency" class="chart-empty show">Gecikme verisi bekleniyor...</div></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 5: RAPORLAR -->
+            <section id="tab-reports" class="tab-panel">
+                <div id="reportStatusBanner" class="banner banner-info show">
+                    <span id="reportTypeText">Rapor durumu kontrol ediliyor...</span>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                        <button id="btnExportFullDocxReport" class="btn-sm btn-primary" onclick="indirTamWordRaporu(this)">Tam Word Raporu İndir (.docx)</button>
+                        <button class="btn-sm btn-secondary" onclick="yukleRapor()">Önizlemeyi Yenile</button>
+                        <a href="/api/report/json?download=true" style="text-decoration:none;"><button class="btn-sm btn-secondary" type="button">JSON İndir</button></a>
+                        <a href="/api/report/csv" style="text-decoration:none;"><button class="btn-sm btn-start" type="button">CSV İndir</button></a>
+                        <a href="/api/report/pdf" style="text-decoration:none;"><button class="btn-sm btn-secondary" type="button">PDF İndir</button></a>
+                    </div>
+                </div>
+
+                <div class="grid-4">
+                    <div class="kpi-card kpi-blue"><div class="kpi-label">Rapor Türü / Model</div><div id="repType" class="kpi-value" style="font-size:15px;">—</div><div id="repTime" class="kpi-sub">—</div></div>
+                    <div class="kpi-card kpi-green"><div class="kpi-label">Accuracy / Macro F1 / Weighted F1</div><div id="repMainMetrics" class="kpi-value" style="font-size:15px;">—</div><div id="repSpec" class="kpi-sub">Specificity: —</div></div>
+                    <div class="kpi-card kpi-amber"><div class="kpi-label">Gecikme (Ort / P95 / P99)</div><div id="repLat" class="kpi-value" style="font-size:15px;">—</div><div id="repPps" class="kpi-sub">Throughput: —</div></div>
+                    <div class="kpi-card kpi-indigo"><div class="kpi-label">Donanım & Enerji</div><div id="repHw" class="kpi-value" style="font-size:15px;">—</div><div id="repDur" class="kpi-sub">Enerji / Süre: —</div></div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-title">Kapsamlı Test Raporu Özeti</span>
+                        <span class="muted" style="font-size:11.5px;">Doğrudan backend /api/report/json çıktısı</span>
+                    </div>
+                    <div class="table-wrap" style="max-height:480px;">
+                        <table>
+                            <thead><tr><th>Bölüm / Metrik</th><th>Değer</th></tr></thead>
+                            <tbody id="reportSummaryBody">
+                                <tr><td colspan="2" class="muted" style="text-align:center; padding:18px;">Rapor yükleniyor...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Confusion Matrix Floating Tooltip -->
+    <div id="cmTooltip" class="cm-tooltip"></div>
+
+    <script>
+        const state = {
+            activeTab: 'overview',
+            status: null,
+            models: null,
+            distReport: null,
+            metrics: null,
+            classPerf: null,
+            cm: null,
+            hardware: null,
+            latency: null,
+            ws: null,
+            wsConnected: false,
+            reconnectDelayMs: 1000,
+            recentAuto: true,
+            lastRenderedSeq: 0,
+            initialSpeedSynced: false,
+            cmMode: 'raw',
+            cmMeta: null,
+            classSortKey: 'support',
+            classSortDir: 'desc',
+            charts: {},
+            pollTimer: null
+        };
+
+        let classPage = 1;
+
+        function esc(v) {
+            if (v === null || v === undefined) return '';
+            return String(v)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function fmtInt(v) {
+            if (v === null || v === undefined || Number.isNaN(Number(v))) return '—';
+            return Number(v).toLocaleString('tr-TR');
+        }
+
+        function fmtPct(v, dec = 2) {
+            if (v === null || v === undefined || Number.isNaN(Number(v))) return 'Veri yok';
+            return '%' + Number(v).toFixed(dec);
+        }
+
+        function fmtNum(v, dec = 2, suffix = '') {
+            if (v === null || v === undefined || Number.isNaN(Number(v))) return '—';
+            return Number(v).toFixed(dec) + suffix;
+        }
+
+        function fmtDuration(sec) {
+            if (sec === null || sec === undefined || Number.isNaN(Number(sec))) return '—';
+            const s = Math.max(0, Math.round(Number(sec)));
+            const h = Math.floor(s / 3600);
+            const m = Math.floor((s % 3600) / 60);
+            const r = s % 60;
+            if (h > 0) return `${h}s ${String(m).padStart(2, '0')}d ${String(r).padStart(2, '0')}sn`;
+            if (m > 0) return `${m}d ${String(r).padStart(2, '0')}sn`;
+            return `${r} sn`;
+        }
+
+        function showErr(msg) {
+            const b = document.getElementById('errorBanner');
+            document.getElementById('errorBannerText').textContent = msg;
+            b.classList.add('show');
+        }
+        function showWarn(msg) {
+            const b = document.getElementById('warnBanner');
+            document.getElementById('warnBannerText').textContent = msg;
+            b.classList.add('show');
+        }
+
+        async function fetchJson(url, opts = {}) {
+            const resp = await fetch(url, opts);
+            if (!resp.ok) {
+                let detail = `HTTP ${resp.status}`;
+                try {
+                    const j = await resp.json();
+                    if (j && j.detail) detail = j.detail;
+                } catch (_) {}
+                throw new Error(detail);
+            }
+            return resp.json();
+        }
+
+        /* --- Chart Helper --- */
+        function renderOrUpdateChart(id, emptyId, hasData, configBuilder, fallbackLabel) {
+            const canvas = document.getElementById(id);
+            const emptyEl = document.getElementById(emptyId);
+            if (!canvas) return;
+            if (!hasData) {
+                if (emptyEl) {
+                    if (fallbackLabel) emptyEl.textContent = fallbackLabel;
+                    emptyEl.classList.add('show');
+                }
+                if (state.charts[id] && typeof state.charts[id].destroy === 'function') {
+                    state.charts[id].destroy();
+                    delete state.charts[id];
+                }
+                const ctx = canvas.getContext('2d');
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                return;
+            }
+            if (emptyEl) emptyEl.classList.remove('show');
+
+            const cfg = configBuilder();
+            if (typeof Chart === 'undefined') {
+                drawFallbackBarChart(canvas, cfg);
+                return;
+            }
+            if (state.charts[id]) {
+                state.charts[id].data = cfg.data;
+                if (cfg.options) state.charts[id].options = cfg.options;
+                state.charts[id].update('none');
+            } else {
+                cfg.options = Object.assign({ animation: false, responsive: true, maintainAspectRatio: false }, cfg.options || {});
+                state.charts[id] = new Chart(canvas.getContext('2d'), cfg);
+            }
+        }
+
+        function drawFallbackBarChart(canvas, cfg) {
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width = canvas.parentElement.clientWidth || 400;
+            const h = canvas.height = canvas.parentElement.clientHeight || 240;
+            ctx.clearRect(0, 0, w, h);
+            const labels = (cfg.data && cfg.data.labels) || [];
+            const ds = (cfg.data && cfg.data.datasets && cfg.data.datasets[0]) || { data: [] };
+            const vals = ds.data || [];
+            if (!vals.length) return;
+            const maxV = Math.max(1, ...vals.map(v => Number(v) || 0));
+            const rowH = Math.max(12, Math.floor((h - 20) / Math.min(vals.length, 15)));
+            ctx.font = '11px sans-serif';
+            vals.slice(0, 15).forEach((v, idx) => {
+                const y = 12 + idx * rowH;
+                const bw = Math.round(((Number(v) || 0) / maxV) * (w - 180));
+                ctx.fillStyle = '#334155';
+                ctx.fillText(String(labels[idx] || '').slice(0, 20), 6, y + 10);
+                ctx.fillStyle = '#2563eb';
+                ctx.fillRect(140, y, bw, Math.max(6, rowH - 5));
+            });
+        }
+
+        /* --- Navigation --- */
+        function sekmeDegistir(tab) {
+            state.activeTab = tab;
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+            document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === `tab-${tab}`));
+
+            if (tab === 'model') {
+                Promise.all([yukleMetrics(), yukleClassPerf(), yukleDagilimRaporu()]).catch(() => {});
+            } else if (tab === 'errors') {
+                Promise.all([yukleMetrics(), yukleConfusionMatrix()]).catch(() => {});
+            } else if (tab === 'hardware') {
+                Promise.all([yukleHardware(), yukleLatency(), yukleModeller()]).catch(() => {});
+            } else if (tab === 'reports') {
+                yukleRapor().catch(() => {});
+            } else if (tab === 'overview') {
+                Promise.all([yukleMetrics(), yukleSonTahminler()]).catch(() => {});
+            }
+        }
+
+        /* --- Models & Dataset Distribution --- */
+        function applyModels(m) {
+            state.models = m;
+            const sel = document.getElementById('modelSecici');
+            const variants = m.variants || {};
+            if (sel.options.length === 0) {
+                Object.entries(variants).forEach(([k, v]) => {
+                    const opt = document.createElement('option');
+                    opt.value = k;
+                    opt.textContent = `${k.toUpperCase()} (${v.size_kb} KB)`;
+                    sel.appendChild(opt);
+                });
+            }
+            if (m.active_variant) sel.value = m.active_variant;
+
+            const am = m.active_model || {};
+            const arch = m.architecture || {};
+            document.getElementById('hwBackendBadge').textContent = `Çıkarım Motoru: ${am.runtime_backend || '—'} (${am.num_threads || 4} thread)`;
+            document.getElementById('hwModelSizeVal').textContent = `${fmtNum(am.size_kb, 2)} KB`;
+            document.getElementById('hwModelCompSub').textContent = `${fmtInt(am.size_bytes)} B | Keras ${fmtNum(am.keras_size_kb, 1)} KB (${am.compression_vs_keras || '—'}x sıkıştırma)`;
+            document.getElementById('hwModelParamsVal').textContent = `${fmtInt(arch.total_params)} param`;
+
+            const tbody = document.getElementById('modelVariantsBody');
+            const rows = [];
+            if (arch.keras_size_kb) {
+                rows.push(`
+                    <tr>
+                        <td><strong>Keras FP32 (Kaynak)</strong> <span class="badge badge-neutral">REFERANS</span></td>
+                        <td>float32 (.keras)</td>
+                        <td class="tabular">${fmtNum(arch.keras_size_kb, 2)} KB <span class="dim">(${fmtInt(arch.keras_size_bytes)} B)</span></td>
+                        <td class="tabular">1.00x</td>
+                        <td class="dim">—</td>
+                        <td class="dim">—</td>
+                        <td class="dim">—</td>
+                        <td class="dim">—</td>
+                        <td class="dim">—</td>
+                        <td class="dim">—</td>
+                    </tr>
+                `);
+            }
+            Object.entries(variants).forEach(([k, v]) => {
+                const tm = v.test_100k_metrics || {};
+                const bm = v.benchmark || {};
+                const isActive = (k === m.active_variant);
+                rows.push(`
+                    <tr class="${isActive ? 'row-active-model' : ''}">
+                        <td><strong>${esc(v.label)}</strong> ${isActive ? '<span class="badge badge-blue">AKTİF</span>' : ''}</td>
+                        <td class="tabular">${esc(v.quantization_mode)}</td>
+                        <td class="tabular"><strong>${fmtNum(v.size_kb, 2)} KB</strong> <span class="dim">(${fmtInt(v.size_bytes)} B)</span></td>
+                        <td class="tabular" style="color:var(--green); font-weight:700;">${fmtNum(v.compression_vs_keras, 2)}x</td>
+                        <td class="tabular" style="color:var(--blue); font-weight:700;">${fmtPct(tm.accuracy, 2)}</td>
+                        <td class="tabular">${fmtPct(tm.macro_f1, 2)}</td>
+                        <td class="tabular" style="color:var(--green);">${fmtPct(tm.binary_recall, 2)}</td>
+                        <td class="tabular" style="color:var(--amber);">${fmtNum(bm.avg_ms, 4)}</td>
+                        <td class="tabular">${fmtNum(bm.p95_ms, 4)}</td>
+                        <td class="tabular" style="color:var(--green);">${fmtNum(bm.energy_per_packet_uj, 2)}</td>
+                    </tr>
+                `);
+            });
+            tbody.innerHTML = rows.join('');
+        }
+
+        function applyDatasetDistribution(rep) {
+            state.distReport = rep;
+            const chips = document.getElementById('distSummaryChips');
+            const tbody = document.getElementById('distValidationBody');
+            if (!rep || !rep.available || !rep.classes || !rep.classes.length) {
+                chips.innerHTML = '';
+                tbody.innerHTML = '<tr><td colspan="8" class="muted" style="text-align:center; padding:18px;">Dağılım doğrulama raporu bulunamadı.</td></tr>';
+                return;
+            }
+            chips.innerHTML = `
+                <span class="chip chip-blue">DEV: ${fmtInt(rep.total_dev_rows)} satır</span>
+                <span class="chip chip-warn">Atlanan Bozuk: ${fmtInt(rep.skipped_corrupt_rows)}</span>
+                <span class="chip chip-ok">100K Test: ${fmtInt(rep.test_total)}</span>
+                <span class="chip chip-ok">Max Sapma: %${Number(rep.max_pct_diff).toFixed(6)}</span>
+                <span class="chip">Eğitim Havuzu: ${fmtInt(rep.train_total)}</span>
+            `;
+            tbody.innerHTML = rep.classes.map((r, i) => `
+                <tr>
+                    <td class="tabular dim">${i + 1}</td>
+                    <td style="font-weight:600;">${esc(r.class_name)} ${r.class_name === 'BENIGN' ? '<span class="badge badge-green">TEMİZ</span>' : ''}</td>
+                    <td class="tabular">${fmtInt(r.dev_count)}</td>
+                    <td class="tabular">%${Number(r.dev_pct).toFixed(4)}</td>
+                    <td class="tabular" style="color:var(--blue); font-weight:700;">${fmtInt(r.test_count)}</td>
+                    <td class="tabular" style="color:var(--blue);">%${Number(r.test_pct).toFixed(4)}</td>
+                    <td class="tabular" style="color:var(--green);">±%${Number(r.pct_diff).toFixed(6)}</td>
+                    <td class="tabular dim">${fmtInt(r.train_count)}</td>
+                </tr>
+            `).join('');
+        }
+
+        async function modelDegistir() {
+            const variant = document.getElementById('modelSecici').value;
+            try {
+                const res = await fetchJson('/api/control/model', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ variant })
+                });
+                if (res.models) applyModels(res.models);
+                if (res.status) applyStatus(res.status);
+            } catch (err) {
+                showErr('Model değiştirilemedi: ' + err.message);
+                if (state.models && state.models.active_variant) {
+                    document.getElementById('modelSecici').value = state.models.active_variant;
+                }
+            }
+        }
+
+        /* --- Status & Controls --- */
+        function applyStatus(s) {
+            state.status = s;
+            const durum = s.test_durumu || 'IDLE';
+            const badge = document.getElementById('statusBadge');
+            badge.className = `status-pill st-${durum}`;
+            document.getElementById('statusBadgeText').textContent = durum;
+
+            document.getElementById('cihazBilgi').textContent = `Donanım: ${s.cihaz || '—'}`;
+            const cp = s.checkpoint_durumu || {};
+            const cpBadge = document.getElementById('cpBadge');
+            if (cp.uyari) {
+                cpBadge.className = 'chip chip-warn';
+                cpBadge.textContent = 'Checkpoint Uyarısı';
+                showWarn('Checkpoint Uyarısı: ' + cp.uyari);
+            } else if (cp.son_kayit_zamani) {
+                cpBadge.className = 'chip chip-ok';
+                cpBadge.textContent = `Checkpoint: ${cp.son_kayit_zamani.split('T')[1]?.slice(0, 8) || cp.son_kayit_zamani}`;
+            } else if (cp.yuklendi) {
+                cpBadge.className = 'chip chip-blue';
+                cpBadge.textContent = 'Checkpoint Geri Yüklendi';
+            } else {
+                cpBadge.className = 'chip';
+                cpBadge.textContent = `Checkpoint: Hazır (${fmtInt(cp.aralik || 25000)})`;
+            }
+
+            if (s.hata_mesaji && durum === 'ERROR') {
+                showErr('Analiz Hatası: ' + s.hata_mesaji);
+            }
+
+            const btnStart = document.getElementById('btnStart');
+            const btnPause = document.getElementById('btnPause');
+            const modelSel = document.getElementById('modelSecici');
+            btnStart.disabled = (durum === 'RUNNING');
+            btnPause.disabled = (durum !== 'RUNNING');
+            modelSel.disabled = (durum === 'RUNNING');
+            updateStartButtonLabel();
+
+            if (!state.initialSpeedSynced && s.hiz_gecikmesi !== undefined && s.hiz_gecikmesi !== null && durum !== 'IDLE') {
+                const hizSel = document.getElementById('hizSecici');
+                const targetVal = String(s.hiz_gecikmesi);
+                if ([...hizSel.options].some(o => Number(o.value) === Number(targetVal))) {
+                    hizSel.value = [...hizSel.options].find(o => Number(o.value) === Number(targetVal)).value;
+                }
+                state.initialSpeedSynced = true;
+            }
+
+            if (s.veri_seti) {
+                const dsSel = document.getElementById('veriSetiSecici');
+                if ([...dsSel.options].some(o => o.value === s.veri_seti) && durum !== 'IDLE') {
+                    dsSel.value = s.veri_seti;
+                }
+            }
+
+            const p = s.progress || {};
+            const t = s.timing || {};
+            const hasData = !!s.has_data;
+            const total = p.toplam_ornek || 0;
+            const done = p.islenen_ornek || 0;
+            const pct = total > 0 ? Math.min(100, (done / total) * 100) : 0;
+
+            document.getElementById('ilerlemeCubugu').style.width = `${durum === 'COMPLETED' ? 100 : pct}%`;
+            document.getElementById('ilerlemeYuzde').textContent = hasData
+                ? `${fmtInt(done)} / ${fmtInt(total)} (%${(durum === 'COMPLETED' ? 100 : pct).toFixed(2)})`
+                : '0 / 0 (%0.00)';
+
+            const textMap = {
+                IDLE: 'Hazır — Veri seti ve model seçip Başlat\'a basın',
+                RUNNING: `Canlı Paket Analizi Çalışıyor (${s.veri_seti || ''})`,
+                PAUSED: `Duraklatıldı — Kaldığı yerden devam etmeye hazır (${fmtInt(done)} örnek işlendi)`,
+                COMPLETED: `Analiz Tamamlandı (${s.veri_seti || ''})`,
+                ERROR: `Hata Oluştu: ${s.hata_mesaji || 'Bilinmeyen hata'}`
+            };
+            document.getElementById('durumMetni').textContent = textMap[durum] || durum;
+
+            document.getElementById('progTotal').textContent = total > 0 ? fmtInt(total) : '—';
+            document.getElementById('progProcessed').textContent = hasData ? fmtInt(done) : '—';
+            document.getElementById('progRemaining').textContent = total > 0 ? fmtInt(p.kalan_ornek) : '—';
+            document.getElementById('progPct').textContent = hasData ? `%${(durum === 'COMPLETED' ? 100 : pct).toFixed(2)}` : '—';
+            document.getElementById('progElapsed').textContent = hasData ? fmtDuration(t.gecen_sure_sn) : '—';
+            document.getElementById('progEta').textContent = durum === 'COMPLETED'
+                ? '0 sn (Bitti)'
+                : (t.tahmini_kalan_sure_sn !== null && t.tahmini_kalan_sure_sn !== undefined ? fmtDuration(t.tahmini_kalan_sure_sn) : '—');
+            document.getElementById('progAvgSpeed').textContent = hasData ? `${fmtNum(t.ort_islem_hizi_pps, 1)} /sn` : '—';
+            document.getElementById('progInstSpeed').textContent = (durum === 'RUNNING' && t.anlik_islem_hizi_pps > 0)
+                ? `${fmtNum(t.anlik_islem_hizi_pps, 1)} /sn`
+                : '—';
+
+            const scopeTag = document.getElementById('scopeProcessedTag');
+            scopeTag.textContent = durum === 'COMPLETED' ? 'NİHAİ' : 'KÜMÜLATİF';
+
+            const mi = s.model_info || {};
+            const en = s.energy || {};
+            if (mi.variant && [...modelSel.options].some(o => o.value === mi.variant)) {
+                modelSel.value = mi.variant;
+            }
+            document.getElementById('sidebarModelInfo').textContent = `${mi.sinif_sayisi || 34} Sınıf ${(mi.variant || 'fp32').toUpperCase()} (${(mi.giris_sekli || [1, 39, 1]).join('×')})`;
+            document.getElementById('sidebarModelSize').textContent = `Boyut: ${fmtNum(mi.size_kb, 2)} KB (${mi.compression_vs_keras || '—'}x)`;
+            document.getElementById('sidebarCpInfo').textContent = `Aralık: ${fmtInt(cp.aralik || 25000)} | Atlanan: ${fmtInt(p.atlanan_hatali_satir || 0)}`;
+            document.getElementById('sidebarByteInfo').textContent = `Ofset: ${fmtInt(p.byte_offset || 0)} B`;
+
+            const energyStr = en.total_energy_joules > 0 ? `${fmtNum(en.total_energy_joules, 2)} J` : '0.00 J';
+            document.getElementById('headerModelEnergyBadge').textContent = `Model: ${(mi.variant || 'fp32').toUpperCase()} (${fmtNum(mi.size_kb, 1)} KB) | Enerji: ${energyStr}`;
+        }
+
+        function updateStartButtonLabel() {
+            const s = state.status;
+            const btnStart = document.getElementById('btnStart');
+            const selDosya = document.getElementById('veriSetiSecici').value;
+            if (s && s.test_durumu === 'PAUSED' && s.veri_seti === selDosya) {
+                btnStart.textContent = 'Devam Et';
+            } else {
+                btnStart.textContent = 'Başlat';
+            }
+        }
+
+        async function analiziBaslat() {
+            const dosya = document.getElementById('veriSetiSecici').value;
+            const gecikme = parseFloat(document.getElementById('hizSecici').value || '0');
+            if (!dosya) return;
+            try {
+                const st = state.status;
+                const farkliDosya = st && st.veri_seti && st.veri_seti !== dosya && st.has_data;
+                if (farkliDosya && !confirm(`Mevcut "${st.veri_seti}" test verileri sıfırlanıp "${dosya}" başlatılsın mı?`)) {
+                    return;
+                }
+                const yeniBaslangic = !st || st.test_durumu !== 'PAUSED' || farkliDosya;
+                if (yeniBaslangic) {
+                    state.lastRenderedSeq = 0;
+                }
+                const res = await fetchJson('/api/control/start', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ dosya, gecikme, sifirla: !!farkliDosya })
+                });
+                if (res.status) applyStatus(res.status);
+                await Promise.all([yukleMetrics(), yukleSonTahminler(), yukleLatency()]);
+            } catch (err) {
+                showErr('Başlatma hatası: ' + err.message);
+            }
+        }
+
+        async function analiziDurdur() {
+            try {
+                const res = await fetchJson('/api/control/pause', { method: 'POST' });
+                if (res.status) applyStatus(res.status);
+                await yukleTumuAktifSekme();
+            } catch (err) {
+                showErr('Durdurma hatası: ' + err.message);
+            }
+        }
+
+        async function analiziSifirla() {
+            if (state.status && state.status.has_data) {
+                if (!confirm('Mevcut test sayaçları ve checkpoint kaydı sıfırlanacak. Emin misiniz?')) return;
+            }
+            try {
+                state.lastRenderedSeq = 0;
+                const res = await fetchJson('/api/control/reset', { method: 'POST' });
+                if (res.status) applyStatus(res.status);
+                await yukleTumuAktifSekme();
+            } catch (err) {
+                showErr('Sıfırlama hatası: ' + err.message);
+            }
+        }
+
+        async function hizGuncelle() {
+            const gecikme = parseFloat(document.getElementById('hizSecici').value || '0');
+            if (state.ws && state.ws.readyState === WebSocket.OPEN) {
+                state.ws.send(JSON.stringify({ islem: 'hiz', gecikme }));
+            } else {
+                try {
+                    await fetchJson('/api/control/speed', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ gecikme })
+                    });
+                } catch (_) {}
+            }
+        }
+
+        /* --- Metrics & Charts --- */
+        function applyMetrics(m) {
+            state.metrics = m;
+            const hasData = !!m.has_data;
+            const mc = m.multiclass || {};
+            const bin = m.binary || {};
+            const err = m.errors || {};
+            const cnt = m.counts || {};
+            const dist = m.distribution || {};
+
+            document.getElementById('accScopeTag').textContent = m.test_durumu === 'COMPLETED' ? 'NİHAİ' : 'ANLIK';
+            document.getElementById('kpiAccuracy34').textContent = hasData ? fmtPct(mc.accuracy) : 'Veri yok';
+            document.getElementById('kpiCorrectWrong').textContent = hasData
+                ? `Doğru: ${fmtInt(cnt.dogru_tahmin)} | Yanlış: ${fmtInt(cnt.yanlis_tahmin)}`
+                : 'Veri bekleniyor';
+
+            document.getElementById('kpiBinRecall').textContent = hasData ? fmtPct(bin.recall) : 'Veri yok';
+            document.getElementById('kpiBinPrecSpec').textContent = hasData
+                ? `Prec: ${fmtPct(bin.precision)} | Spec: ${fmtPct(bin.specificity)}`
+                : 'Prec: — | Spec: —';
+
+            document.getElementById('kpiAttacks').textContent = hasData ? fmtInt(cnt.predicted_attack) : '—';
+            document.getElementById('kpiTrueAttacks').textContent = hasData ? `Gerçek saldırı: ${fmtInt(cnt.true_attack)}` : 'Gerçek saldırı: —';
+
+            document.getElementById('kpiBenign').textContent = hasData ? fmtInt(cnt.predicted_benign) : '—';
+            document.getElementById('kpiTrueBenign').textContent = hasData ? `Gerçek temiz: ${fmtInt(cnt.true_benign)}` : 'Gerçek temiz: —';
+
+            document.getElementById('kpiFnCount').textContent = hasData ? fmtInt(err.false_negative) : '—';
+            document.getElementById('kpiFpSubtype').textContent = hasData
+                ? `FP: ${fmtInt(err.false_positive)} | Alt Tür: ${fmtInt(err.subtype_error)}`
+                : 'FP: — | Alt Tür: —';
+
+            const miInfo = (state.status && state.status.model_info) || {};
+            document.getElementById('kpiMacroF1Sub').textContent = hasData
+                ? `Macro F1: ${fmtPct(mc.macro_f1)} | Boyut: ${fmtNum(miInfo.size_kb, 1)} KB`
+                : `Boyut: ${fmtNum(miInfo.size_kb, 1)} KB`;
+
+            // Model Analysis KPIs
+            document.getElementById('mBinAcc').textContent = hasData ? fmtPct(bin.accuracy) : 'Veri yok';
+            document.getElementById('mBinPrec').textContent = hasData ? fmtPct(bin.precision) : 'Veri yok';
+            document.getElementById('mBinRec').textContent = hasData ? fmtPct(bin.recall) : 'Veri yok';
+            document.getElementById('mBinF1').textContent = hasData ? fmtPct(bin.f1) : 'Veri yok';
+            document.getElementById('mBinSpec').textContent = hasData ? fmtPct(bin.specificity) : 'Veri yok';
+            document.getElementById('mBinFprFnr').textContent = hasData
+                ? `${fmtPct(bin.fpr)} / ${fmtPct(bin.fnr)}`
+                : '—';
+
+            document.getElementById('mTp').textContent = hasData ? fmtInt(bin.tp) : '—';
+            document.getElementById('mTn').textContent = hasData ? fmtInt(bin.tn) : '—';
+            document.getElementById('mFp').textContent = hasData ? fmtInt(bin.fp) : '—';
+            document.getElementById('mFn').textContent = hasData ? fmtInt(bin.fn) : '—';
+
+            document.getElementById('mSeenClassesBadge').textContent = `${mc.seen_classes || 0} / ${mc.total_classes || 34} SINIF`;
+            document.getElementById('mMcAcc').textContent = hasData ? fmtPct(mc.accuracy) : 'Veri yok';
+            document.getElementById('mMacroP').textContent = hasData ? fmtPct(mc.macro_precision) : 'Veri yok';
+            document.getElementById('mMacroR').textContent = hasData ? fmtPct(mc.macro_recall) : 'Veri yok';
+            document.getElementById('mMacroF1').textContent = hasData ? fmtPct(mc.macro_f1) : 'Veri yok';
+            document.getElementById('mWeightedP').textContent = hasData ? fmtPct(mc.weighted_precision) : 'Veri yok';
+            document.getElementById('mWeightedR').textContent = hasData ? fmtPct(mc.weighted_recall) : 'Veri yok';
+            document.getElementById('mWeightedF1').textContent = hasData ? fmtPct(mc.weighted_f1) : 'Veri yok';
+            document.getElementById('mActP').textContent = hasData ? fmtPct(mc.active_macro_precision) : 'Veri yok';
+            document.getElementById('mActR').textContent = hasData ? fmtPct(mc.active_macro_recall) : 'Veri yok';
+            document.getElementById('mActF1').textContent = hasData ? fmtPct(mc.active_macro_f1) : 'Veri yok';
+
+            // Error Analysis KPIs
+            document.getElementById('errFn').textContent = hasData ? fmtInt(err.false_negative) : '—';
+            document.getElementById('errFnSub').textContent = hasData
+                ? `Hata payı: ${fmtPct(err.fn_share_of_errors)} | Kaçırma oranı: ${fmtPct(bin.fnr)}`
+                : 'Saldırı -> BENIGN kaçırma';
+            document.getElementById('errFp').textContent = hasData ? fmtInt(err.false_positive) : '—';
+            document.getElementById('errFpSub').textContent = hasData
+                ? `Hata payı: ${fmtPct(err.fp_share_of_errors)} | Yanlış alarm: ${fmtPct(bin.fpr)}`
+                : 'BENIGN -> Saldırı tahmini';
+            document.getElementById('errSubtype').textContent = hasData ? fmtInt(err.subtype_error) : '—';
+            document.getElementById('errSubtypeSub').textContent = hasData
+                ? `Toplam hata içindeki payı: ${fmtPct(err.subtype_share_of_errors)}`
+                : 'Saldırı yakalandı, sınıf yanlış';
+            document.getElementById('errTotal').textContent = hasData ? fmtInt(err.total_errors) : '—';
+            document.getElementById('errRateSub').textContent = hasData
+                ? `34 Sınıf Hata: ${fmtPct(err.error_rate)} | Binary Hata: ${fmtPct(err.binary_error_rate)}`
+                : '34 sınıf hata oranı: —';
+
+            const filterSel = document.getElementById('recentFilterClass');
+            if (filterSel.options.length <= 1 && dist.true_class_counts) {
+                Object.keys(dist.true_class_counts).forEach(cls => {
+                    const opt = document.createElement('option');
+                    opt.value = cls;
+                    opt.textContent = cls;
+                    filterSel.appendChild(opt);
+                });
+            }
+
+            if (state.activeTab === 'overview') {
+                const bt = dist.benign_vs_attack_true || { BENIGN: 0, ATTACK: 0 };
+                const bp = dist.benign_vs_attack_pred || { BENIGN: 0, ATTACK: 0 };
+                renderOrUpdateChart('chartBenignAttack', 'emptyBenignAttack', hasData, () => ({
+                    type: 'bar',
+                    data: {
+                        labels: ['BENIGN (Temiz)', 'SALDIRI (33 Sınıf)'],
+                        datasets: [
+                            { label: 'Gerçek', data: [bt.BENIGN || 0, bt.ATTACK || 0], backgroundColor: '#2563eb', borderRadius: 5 },
+                            { label: 'Tahmin', data: [bp.BENIGN || 0, bp.ATTACK || 0], backgroundColor: '#10b981', borderRadius: 5 }
+                        ]
+                    },
+                    options: {
+                        plugins: { legend: { labels: { color: '#334155', font: { size: 11.5 } } } },
+                        scales: {
+                            x: { ticks: { color: '#334155' }, grid: { display: false } },
+                            y: { ticks: { color: '#475569' }, grid: { color: '#e2e8f0' } }
+                        }
+                    }
+                }));
+
+                const top10 = dist.top_10_attacks_true || [];
+                renderOrUpdateChart('chartTop10Attacks', 'emptyTop10Attacks', hasData && top10.length > 0, () => ({
+                    type: 'bar',
+                    data: {
+                        labels: top10.map(x => x.class_name),
+                        datasets: [{ label: 'Örnek Sayısı', data: top10.map(x => x.count), backgroundColor: '#ef4444', borderRadius: 5 }]
+                    },
+                    options: {
+                        indexAxis: 'y',
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            x: { ticks: { color: '#475569' }, grid: { color: '#e2e8f0' } },
+                            y: { ticks: { color: '#334155', font: { size: 10.5 } }, grid: { display: false } }
+                        }
+                    }
+                }));
+
+                const least10 = dist.least_10_attacks_true || [];
+                renderOrUpdateChart('chartLeast10Attacks', 'emptyLeast10Attacks', hasData && least10.length > 0, () => ({
+                    type: 'bar',
+                    data: {
+                        labels: least10.map(x => x.class_name),
+                        datasets: [{ label: 'Örnek Sayısı', data: least10.map(x => x.count), backgroundColor: '#f59e0b', borderRadius: 5 }]
+                    },
+                    options: {
+                        indexAxis: 'y',
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            x: { ticks: { color: '#475569' }, grid: { color: '#e2e8f0' } },
+                            y: { ticks: { color: '#334155', font: { size: 10.5 } }, grid: { display: false } }
+                        }
+                    }
+                }));
+
+                const tc = dist.true_class_counts || {};
+                const pc = dist.pred_class_counts || {};
+                const atkNames = Object.keys(tc).filter(k => k !== 'BENIGN' && ((tc[k] || 0) > 0 || (pc[k] || 0) > 0))
+                    .sort((a, b) => (tc[b] || 0) - (tc[a] || 0));
+                renderOrUpdateChart('chartAllAttackCounts', 'emptyAllAttackCounts', hasData && atkNames.length > 0, () => ({
+                    type: 'bar',
+                    data: {
+                        labels: atkNames,
+                        datasets: [
+                            { label: 'Gerçek Örnek', data: atkNames.map(k => tc[k] || 0), backgroundColor: '#2563eb', borderRadius: 4 },
+                            { label: 'Model Tahmini', data: atkNames.map(k => pc[k] || 0), backgroundColor: '#f43f5e', borderRadius: 4 }
+                        ]
+                    },
+                    options: {
+                        plugins: { legend: { labels: { color: '#334155', font: { size: 11.5 } } } },
+                        scales: {
+                            x: { ticks: { color: '#334155', font: { size: 10 }, autoSkip: false, maxRotation: 55, minRotation: 35 }, grid: { display: false } },
+                            y: { ticks: { color: '#475569' }, grid: { color: '#e2e8f0' } }
+                        }
+                    }
+                }));
+            }
+
+            if (state.activeTab === 'errors') {
+                renderConfusedPairs(err.top_confused_pairs || []);
+            }
+        }
+
+        function renderConfusedPairs(pairs) {
+            const body = document.getElementById('confusedPairsBody');
+            if (!pairs || !pairs.length) {
+                body.innerHTML = '<tr><td colspan="7" class="muted" style="text-align:center; padding:18px;">Karıştırılan sınıf verisi yok.</td></tr>';
+                return;
+            }
+            const labelMap = {
+                false_negative: '<span class="badge badge-red">False Negative (Kritik)</span>',
+                false_positive: '<span class="badge badge-amber">False Positive</span>',
+                subtype_error: '<span class="badge badge-blue">Saldırı Alt Türü</span>'
+            };
+            body.innerHTML = pairs.map((p, idx) => `
+                <tr>
+                    <td class="tabular dim">${idx + 1}</td>
+                    <td style="font-weight:600;">${esc(p.true_class)}</td>
+                    <td style="font-weight:600; color:var(--amber);">${esc(p.pred_class)}</td>
+                    <td>${labelMap[p.error_type] || esc(p.error_type)}</td>
+                    <td class="tabular" style="font-weight:700;">${fmtInt(p.count)}</td>
+                    <td class="tabular">${fmtPct(p.pct_of_true)}</td>
+                    <td class="tabular">${fmtPct(p.pct_of_errors)}</td>
+                </tr>
+            `).join('');
+        }
+
+        /* --- Class Performance (Tab 2) --- */
+        function applyClassPerf(cp) {
+            state.classPerf = cp;
+            const hasData = !!cp.has_data;
+            const classes = cp.classes || [];
+            const seen = classes.filter(c => c.support > 0);
+
+            if (state.activeTab === 'model') {
+                const sortedByRecall = [...seen].sort((a, b) => (b.recall || 0) - (a.recall || 0));
+                renderOrUpdateChart('chartClassAcc', 'emptyClassAcc', hasData && seen.length > 0, () => ({
+                    type: 'bar',
+                    data: {
+                        labels: sortedByRecall.map(c => c.class_name),
+                        datasets: [{
+                            label: 'Recall / Sınıf Doğruluğu (%)',
+                            data: sortedByRecall.map(c => c.recall || 0),
+                            backgroundColor: sortedByRecall.map(c => (c.recall || 0) >= 80 ? '#10b981' : ((c.recall || 0) >= 50 ? '#f59e0b' : '#ef4444')),
+                            borderRadius: 4
+                        }]
+                    },
+                    options: {
+                        indexAxis: 'y',
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            x: { min: 0, max: 100, ticks: { color: '#475569' }, grid: { color: '#e2e8f0' } },
+                            y: { ticks: { color: '#334155', font: { size: 10 }, autoSkip: false }, grid: { display: false } }
+                        }
+                    }
+                }));
+
+                const sortedByF1 = [...seen].sort((a, b) => (b.f1 || 0) - (a.f1 || 0));
+                renderOrUpdateChart('chartClassF1', 'emptyClassF1', hasData && seen.length > 0, () => ({
+                    type: 'bar',
+                    data: {
+                        labels: sortedByF1.map(c => c.class_name),
+                        datasets: [{
+                            label: 'F1-Score (%)',
+                            data: sortedByF1.map(c => c.f1 || 0),
+                            backgroundColor: sortedByF1.map(c => (c.f1 || 0) >= 80 ? '#2563eb' : ((c.f1 || 0) >= 50 ? '#f59e0b' : '#ef4444')),
+                            borderRadius: 4
+                        }]
+                    },
+                    options: {
+                        indexAxis: 'y',
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            x: { min: 0, max: 100, ticks: { color: '#475569' }, grid: { color: '#e2e8f0' } },
+                            y: { ticks: { color: '#334155', font: { size: 10 }, autoSkip: false }, grid: { display: false } }
+                        }
+                    }
+                }));
+
+                const rk = cp.rankings || {};
+                renderRankList('rankBest10', rk.top_10_best, r => `F1 ${fmtPct(r.f1, 1)}`);
+                renderRankList('rankWorst10', rk.top_10_worst, r => `F1 ${fmtPct(r.f1, 1)}`);
+                renderRankList('rankMostFreq', rk.most_frequent, r => `${fmtInt(r.support)} örnek`);
+                renderRankList('rankLeastFreq', rk.least_frequent, r => `${fmtInt(r.support)} örnek`);
+                renderClassTable();
+            }
+        }
+
+        function renderRankList(elId, items, valFn) {
+            const el = document.getElementById(elId);
+            if (!items || !items.length) {
+                el.innerHTML = '<div class="dim">Henüz veri yok</div>';
+                return;
+            }
+            el.innerHTML = items.map((r, i) => `
+                <div style="display:flex; justify-content:space-between; gap:8px; padding:5px 0; border-bottom:1px solid var(--border-subtle);">
+                    <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${i + 1}. ${esc(r.class_name)}</span>
+                    <span class="tabular" style="color:var(--text-primary); font-weight:600; flex-shrink:0;">${esc(valFn(r))}</span>
+                </div>
+            `).join('');
+        }
+
+        function sortClassTable(key) {
+            if (state.classSortKey === key) {
+                state.classSortDir = state.classSortDir === 'desc' ? 'asc' : 'desc';
+            } else {
+                state.classSortKey = key;
+                state.classSortDir = key === 'class_name' ? 'asc' : 'desc';
+            }
+            renderClassTable();
+        }
+
+        function changeClassPage(delta) {
+            classPage = Math.max(1, classPage + delta);
+            renderClassTable();
+        }
+
+        function renderClassTable() {
+            const body = document.getElementById('classPerfBody');
+            const cp = state.classPerf;
+            if (!cp || !cp.classes) return;
+
+            const q = (document.getElementById('classSearchInput').value || '').trim().toLowerCase();
+            let rows = cp.classes.filter(r => !q || r.class_name.toLowerCase().includes(q));
+
+            const k = state.classSortKey;
+            const mul = state.classSortDir === 'asc' ? 1 : -1;
+            rows.sort((a, b) => {
+                if (k === 'class_name') return a.class_name.localeCompare(b.class_name) * mul;
+                const va = a[k] === null || a[k] === undefined ? -1 : a[k];
+                const vb = b[k] === null || b[k] === undefined ? -1 : b[k];
+                return (va - vb) * mul;
+            });
+
+            const pageSize = parseInt(document.getElementById('classPageSize').value || '17', 10);
+            const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
+            if (classPage > totalPages) classPage = totalPages;
+            const start = (classPage - 1) * pageSize;
+            const slice = rows.slice(start, start + pageSize);
+
+            document.getElementById('classPageInfo').textContent = `Sayfa ${classPage} / ${totalPages} (Toplam ${rows.length} sınıf)`;
+
+            if (!slice.length) {
+                body.innerHTML = '<tr><td colspan="9" class="muted" style="text-align:center; padding:16px;">Eşleşen sınıf bulunamadı.</td></tr>';
+                return;
+            }
+
+            body.innerHTML = slice.map(r => {
+                const f1Badge = r.f1 === null ? 'badge-neutral' : (r.f1 >= 80 ? 'badge-green' : (r.f1 >= 50 ? 'badge-amber' : 'badge-red'));
+                return `
+                    <tr>
+                        <td style="font-weight:600;">${esc(r.class_name)} ${r.is_benign ? '<span class="badge badge-green">TEMİZ</span>' : ''}</td>
+                        <td class="tabular">${fmtInt(r.support)}</td>
+                        <td class="tabular">${fmtInt(r.predicted_count)}</td>
+                        <td class="tabular">${r.precision === null ? '—' : fmtPct(r.precision)}</td>
+                        <td class="tabular">${r.recall === null ? '—' : fmtPct(r.recall)}</td>
+                        <td class="tabular"><span class="badge ${f1Badge}">${r.f1 === null ? 'Veri yok' : fmtPct(r.f1)}</span></td>
+                        <td class="tabular" style="color:var(--green);">${fmtInt(r.correct)}</td>
+                        <td class="tabular" style="color:var(--red);">${fmtInt(r.wrong)}</td>
+                        <td class="tabular" style="color:var(--amber);">${fmtInt(r.fp)}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        /* --- 34x34 Confusion Matrix Canvas --- */
+        function setCmMode(mode) {
+            state.cmMode = mode;
+            document.getElementById('cmModeRaw').classList.toggle('btn-active', mode === 'raw');
+            document.getElementById('cmModeNorm').classList.toggle('btn-active', mode === 'norm');
+            drawConfusionMatrix();
+        }
+
+        function drawConfusionMatrix(hoverR = -1, hoverC = -1) {
+            const canvas = document.getElementById('cmCanvas');
+            const emptyEl = document.getElementById('emptyCm');
+            const cm = state.cm;
+            if (!cm || !cm.has_data) {
+                emptyEl.classList.add('show');
+                return;
+            }
+            emptyEl.classList.remove('show');
+
+            const n = cm.classes.length;
+            const labelPadLeft = 175;
+            const labelPadTop = 135;
+            const cell = 20;
+            const padRight = 20;
+            const padBottom = 20;
+            const totalW = labelPadLeft + n * cell + padRight;
+            const totalH = labelPadTop + n * cell + padBottom;
+            if (canvas.width !== totalW || canvas.height !== totalH) {
+                canvas.width = totalW;
+                canvas.height = totalH;
+            }
+            state.cmMeta = { n, labelPadLeft, labelPadTop, cell };
+
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, totalW, totalH);
+
+            const mat = state.cmMode === 'norm' ? cm.normalized_row : cm.matrix;
+            let maxOffDiag = 1;
+            let maxDiag = 1;
+            for (let r = 0; r < n; r++) {
+                for (let c = 0; c < n; c++) {
+                    const val = mat[r][c];
+                    if (r === c) maxDiag = Math.max(maxDiag, val);
+                    else maxOffDiag = Math.max(maxOffDiag, val);
+                }
+            }
+
+            for (let r = 0; r < n; r++) {
+                for (let c = 0; c < n; c++) {
+                    const x = labelPadLeft + c * cell;
+                    const y = labelPadTop + r * cell;
+                    const val = mat[r][c];
+
+                    if (val <= 0) {
+                        ctx.fillStyle = (r === c) ? '#ecfdf5' : '#f1f5f9';
+                    } else if (r === c) {
+                        const t = state.cmMode === 'norm' ? (val / 100) : (Math.log10(val + 1) / Math.log10(maxDiag + 1));
+                        const alpha = 0.25 + 0.72 * Math.min(1, t);
+                        ctx.fillStyle = `rgba(5, 150, 105, ${alpha.toFixed(2)})`;
+                    } else {
+                        const t = state.cmMode === 'norm' ? (val / 100) : (Math.log10(val + 1) / Math.log10(maxOffDiag + 1));
+                        const alpha = 0.2 + 0.76 * Math.min(1, t);
+                        const isCrit = (c === cm.benign_index);
+                        ctx.fillStyle = isCrit
+                            ? `rgba(220, 38, 38, ${alpha.toFixed(2)})`
+                            : `rgba(217, 119, 6, ${alpha.toFixed(2)})`;
+                    }
+                    ctx.fillRect(x + 1, y + 1, cell - 2, cell - 2);
+
+                    if (r === hoverR || c === hoverC) {
+                        ctx.strokeStyle = (r === hoverR && c === hoverC) ? '#0f172a' : 'rgba(37, 99, 235, 0.35)';
+                        ctx.lineWidth = (r === hoverR && c === hoverC) ? 1.8 : 1;
+                        ctx.strokeRect(x + 0.5, y + 0.5, cell - 1, cell - 1);
+                    }
+                }
+            }
+
+            ctx.font = '10px ui-monospace, monospace';
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'middle';
+            for (let r = 0; r < n; r++) {
+                ctx.fillStyle = r === hoverR ? '#2563eb' : '#334155';
+                const txt = cm.classes[r].length > 24 ? cm.classes[r].slice(0, 23) + '…' : cm.classes[r];
+                ctx.fillText(txt, labelPadLeft - 6, labelPadTop + r * cell + cell / 2);
+            }
+
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            for (let c = 0; c < n; c++) {
+                ctx.save();
+                ctx.translate(labelPadLeft + c * cell + cell / 2, labelPadTop - 6);
+                ctx.rotate(-Math.PI / 2);
+                ctx.fillStyle = c === hoverC ? '#2563eb' : '#334155';
+                const txt = cm.classes[c].length > 20 ? cm.classes[c].slice(0, 19) + '…' : cm.classes[c];
+                ctx.fillText(txt, 0, 0);
+                ctx.restore();
+            }
+        }
+
+        function initCmInteraction() {
+            const canvas = document.getElementById('cmCanvas');
+            const tooltip = document.getElementById('cmTooltip');
+
+            function getCell(evt) {
+                if (!state.cm || !state.cm.has_data || !state.cmMeta) return null;
+                const rect = canvas.getBoundingClientRect();
+                const scaleX = canvas.width / rect.width;
+                const scaleY = canvas.height / rect.height;
+                const x = (evt.clientX - rect.left) * scaleX;
+                const y = (evt.clientY - rect.top) * scaleY;
+                const { n, labelPadLeft, labelPadTop, cell } = state.cmMeta;
+                const c = Math.floor((x - labelPadLeft) / cell);
+                const r = Math.floor((y - labelPadTop) / cell);
+                if (r >= 0 && r < n && c >= 0 && c < n) return { r, c };
+                return null;
+            }
+
+            function describeCell(r, c) {
+                const cm = state.cm;
+                const rawVal = cm.matrix[r][c];
+                const pctVal = cm.normalized_row[r][c];
+                const rowSum = cm.row_totals[r];
+                let kind = 'Doğru Sınıflandırma (Köşegen)';
+                let color = 'var(--green)';
+                if (r !== c) {
+                    if (r === cm.benign_index) { kind = 'False Positive (Yanlış Alarm)'; color = 'var(--amber)'; }
+                    else if (c === cm.benign_index) { kind = 'False Negative (Kritik Kaçırma)'; color = 'var(--red)'; }
+                    else { kind = 'Saldırı Alt Türü Hatası'; color = 'var(--amber)'; }
+                }
+                return { trueCls: cm.classes[r], predCls: cm.classes[c], rawVal, pctVal, rowSum, kind, color };
+            }
+
+            canvas.addEventListener('mousemove', (evt) => {
+                const pos = getCell(evt);
+                if (!pos) {
+                    tooltip.style.display = 'none';
+                    return;
+                }
+                const d = describeCell(pos.r, pos.c);
+                drawConfusionMatrix(pos.r, pos.c);
+                tooltip.innerHTML = `
+                    <div style="font-weight:700; color:${d.color}; margin-bottom:4px;">${esc(d.kind)}</div>
+                    <div><span class="muted">Gerçek:</span> <strong>${esc(d.trueCls)}</strong></div>
+                    <div><span class="muted">Tahmin:</span> <strong>${esc(d.predCls)}</strong></div>
+                    <div class="tabular" style="margin-top:4px;">Örnek: <strong>${fmtInt(d.rawVal)}</strong> / ${fmtInt(d.rowSum)} (%${d.pctVal.toFixed(2)})</div>
+                `;
+                tooltip.style.left = Math.min(window.innerWidth - 250, evt.clientX + 14) + 'px';
+                tooltip.style.top = Math.min(window.innerHeight - 110, evt.clientY + 14) + 'px';
+                tooltip.style.display = 'block';
+            });
+
+            canvas.addEventListener('mouseleave', () => {
+                tooltip.style.display = 'none';
+                drawConfusionMatrix();
+            });
+
+            canvas.addEventListener('click', (evt) => {
+                const pos = getCell(evt);
+                if (!pos) return;
+                const d = describeCell(pos.r, pos.c);
+                document.getElementById('cmPinnedInfo').innerHTML = `
+                    <span><strong style="color:${d.color};">${esc(d.kind)}</strong> — Gerçek: <strong>${esc(d.trueCls)}</strong> → Tahmin: <strong>${esc(d.predCls)}</strong></span>
+                    <span class="tabular">Adet: <strong>${fmtInt(d.rawVal)}</strong> | Gerçek Sınıfa Oranı: <strong>%${d.pctVal.toFixed(2)}</strong></span>
+                `;
+            });
+        }
+
+        /* --- Hardware, Energy & Latency (Tab 4) --- */
+        function applyHardware(hw) {
+            state.hardware = hw;
+            const en = hw.energy || {};
+            const ms = hw.model_size || {};
+
+            const tempStr = hw.temperature_available && hw.temperature_c !== null
+                ? `${hw.temperature_c.toFixed(1)} °C`
+                : 'Sensör Yok';
+            const freqStr = hw.cpu_freq_available && hw.cpu_freq_mhz !== null
+                ? `${hw.cpu_freq_mhz.toFixed(0)} MHz`
+                : 'Erişilemiyor';
+
+            document.getElementById('ovHwCpu').textContent = `%${hw.cpu_percent.toFixed(1)}`;
+            document.getElementById('ovHwRam').textContent = `${hw.ram_mb.toFixed(1)} MB (%${hw.ram_percent.toFixed(1)})`;
+            document.getElementById('ovHwWatt').textContent = `${hw.estimated_power_watt.toFixed(2)} W`;
+            document.getElementById('ovHwEnergy').textContent = en.total_energy_joules > 0
+                ? `${fmtNum(en.total_energy_joules, 2)} J | ${fmtNum(en.energy_per_packet_uj, 1)} µJ/pkt`
+                : '0.00 J';
+            document.getElementById('ovHwTemp').textContent = tempStr;
+            document.getElementById('ovTempTag').textContent = hw.temperature_available ? 'SENSÖR' : 'YOK';
+
+            const avgs = hw.averages_over_test || {};
+            document.getElementById('hwCpuVal').textContent = `%${hw.cpu_percent.toFixed(1)}`;
+            document.getElementById('hwCpuAvg').textContent = avgs.avg_cpu_percent !== null ? `Test ort.: %${avgs.avg_cpu_percent}` : 'Test ort.: —';
+
+            document.getElementById('hwRamVal').textContent = `${hw.ram_mb.toFixed(1)} MB`;
+            document.getElementById('hwRamPct').textContent = `Süreç: %${hw.ram_percent.toFixed(1)} / ${hw.ram_total_mb.toFixed(0)} MB`;
+
+            document.getElementById('hwWattVal').textContent = `${hw.estimated_power_watt.toFixed(2)} W`;
+            document.getElementById('hwWattNote').textContent = avgs.avg_estimated_power_watt !== null
+                ? `Test ort. tahmini: ${avgs.avg_estimated_power_watt} W`
+                : 'CPU tabanlı tahmini değer';
+
+            document.getElementById('hwPpsVal').textContent = `${fmtNum(hw.instant_throughput_pps, 1)} / ${fmtNum(hw.throughput_pps, 1)}`;
+            document.getElementById('hwLatSub').textContent = `Anlık/Ort: ${hw.instant_latency_ms !== null ? hw.instant_latency_ms.toFixed(3) : '—'} / ${hw.avg_latency_ms !== null ? hw.avg_latency_ms.toFixed(3) : '—'} ms`;
+
+            document.getElementById('hwEnergyTotal').textContent = `${fmtNum(en.total_energy_joules, 3)} J`;
+            document.getElementById('hwEnergyMwh').textContent = `${fmtNum(en.total_energy_mwh, 4)} mWh (Pi 4B 2.7-6.4W modeli)`;
+            document.getElementById('hwEnergyPerPkt').textContent = en.energy_per_packet_uj !== null
+                ? `${fmtNum(en.energy_per_packet_uj, 2)} µJ`
+                : '—';
+            document.getElementById('hwEnergyNote').textContent = en.energy_per_1k_mj !== null
+                ? `1.000 paket: ${fmtNum(en.energy_per_1k_mj, 2)} mJ`
+                : 'Test başlatıldığında hesaplanır';
+
+            if (ms.size_kb !== undefined) {
+                document.getElementById('hwModelSizeVal').textContent = `${fmtNum(ms.size_kb, 2)} KB`;
+                document.getElementById('hwModelCompSub').textContent = `${fmtInt(ms.size_bytes)} B | Keras: ${fmtNum(ms.keras_size_kb, 1)} KB (${ms.compression_vs_keras}x)`;
+                document.getElementById('hwModelParamsVal').textContent = `${fmtInt(ms.total_params)} param`;
+            }
+            document.getElementById('hwModelQuantSub').textContent = `Sıcaklık: ${tempStr} | Frekans: ${freqStr}`;
+
+            document.getElementById('hwSysMemNote').textContent = `Sistem/Konteyner RAM: ${hw.system_ram_used_mb.toFixed(1)} MB (%${hw.system_ram_percent.toFixed(1)})${hw.cgroup_limit_mb ? ` | Konteyner Limiti: ${hw.cgroup_limit_mb.toFixed(0)} MB` : ''} | Çekirdek: ${hw.cpu_count || 0}`;
+
+            const coreEl = document.getElementById('coreBarsContainer');
+            const cores = hw.cpu_per_core || [];
+            coreEl.innerHTML = cores.length
+                ? cores.map((val, idx) => `
+                    <div class="core-item">
+                        <div style="display:flex; justify-content:space-between; font-size:11px;">
+                            <span class="muted">CPU ${idx}</span>
+                            <span class="tabular" style="font-weight:700;">%${val.toFixed(0)}</span>
+                        </div>
+                        <div class="mini-bar-bg"><div class="mini-bar-fg" style="width:${Math.min(100, val)}%; background:${val > 80 ? 'var(--red)' : (val > 50 ? 'var(--amber)' : 'var(--blue)')};"></div></div>
+                    </div>
+                `).join('')
+                : '<div class="muted">Çekirdek verisi yok.</div>';
+
+            if (state.activeTab === 'hardware') {
+                const hist = hw.history || [];
+                const labels = hist.map(h => h.timestamp.split('T')[1]?.slice(0, 8) || h.timestamp);
+
+                renderOrUpdateChart('chartHwCpuRam', 'emptyHwCpuRam', hist.length > 0, () => ({
+                    type: 'line',
+                    data: {
+                        labels,
+                        datasets: [
+                            { label: 'CPU (%)', data: hist.map(h => h.cpu_percent), borderColor: '#2563eb', backgroundColor: 'rgba(37,99,235,0.08)', yAxisID: 'y', tension: 0.25, pointRadius: 0 },
+                            { label: 'Süreç RAM (MB)', data: hist.map(h => h.ram_mb), borderColor: '#4f46e5', backgroundColor: 'rgba(79,70,229,0.08)', yAxisID: 'y1', tension: 0.25, pointRadius: 0 }
+                        ]
+                    },
+                    options: {
+                        plugins: { legend: { labels: { color: '#334155', font: { size: 11.5 } } } },
+                        scales: {
+                            x: { ticks: { color: '#475569', maxTicksLimit: 8 }, grid: { color: '#e2e8f0' } },
+                            y: { position: 'left', min: 0, max: 100, ticks: { color: '#2563eb' }, grid: { color: '#e2e8f0' } },
+                            y1: { position: 'right', ticks: { color: '#4f46e5' }, grid: { display: false } }
+                        }
+                    }
+                }));
+
+                const hasTemp = hist.some(h => h.temperature_c !== null && h.temperature_c !== undefined);
+                document.getElementById('hwTempChartNote').textContent = hasTemp
+                    ? 'Gerçek Sıcaklık (°C) ve Tahmini Güç (W)'
+                    : 'Sıcaklık sensörü yok — Tahmini Güç (W) ve Throughput (pps) gösteriliyor';
+
+                renderOrUpdateChart('chartHwTempPower', 'emptyHwTempPower', hist.length > 0, () => ({
+                    type: 'line',
+                    data: {
+                        labels,
+                        datasets: hasTemp
+                            ? [
+                                { label: 'Sıcaklık (°C)', data: hist.map(h => h.temperature_c), borderColor: '#dc2626', yAxisID: 'y', tension: 0.25, pointRadius: 0 },
+                                { label: 'Tahmini Güç (W)', data: hist.map(h => h.watt), borderColor: '#d97706', yAxisID: 'y1', tension: 0.25, pointRadius: 0 }
+                            ]
+                            : [
+                                { label: 'Tahmini Güç (W)', data: hist.map(h => h.watt), borderColor: '#d97706', yAxisID: 'y', tension: 0.25, pointRadius: 0 },
+                                { label: 'Throughput (pps)', data: hist.map(h => h.throughput_pps), borderColor: '#059669', yAxisID: 'y1', tension: 0.25, pointRadius: 0 }
+                            ]
+                    },
+                    options: {
+                        plugins: { legend: { labels: { color: '#334155', font: { size: 11.5 } } } },
+                        scales: {
+                            x: { ticks: { color: '#475569', maxTicksLimit: 8 }, grid: { color: '#e2e8f0' } },
+                            y: { position: 'left', ticks: { color: hasTemp ? '#dc2626' : '#d97706' }, grid: { color: '#e2e8f0' } },
+                            y1: { position: 'right', ticks: { color: hasTemp ? '#d97706' : '#059669' }, grid: { display: false } }
+                        }
+                    }
+                }));
+            }
+        }
+
+        function applyLatency(lat) {
+            state.latency = lat;
+            const hasData = !!lat.has_data;
+            const mi = lat.model_inference || {};
+            const e2e = lat.end_to_end || {};
+
+            document.getElementById('kpiLatency').textContent = hasData
+                ? `${fmtNum(mi.avg_ms, 3)} / ${fmtNum(mi.p95_ms, 3)} ms`
+                : 'Veri yok';
+
+            const tbody = document.getElementById('latencyTableBody');
+            if (!hasData) {
+                tbody.innerHTML = '<tr><td colspan="8" class="muted" style="text-align:center; padding:18px;">Gecikme verisi bekleniyor...</td></tr>';
+            } else {
+                const rows = [
+                    ['Model Çıkarımı (TFLite)', mi],
+                    ['Uçtan Uca (Ön İşlem+Model+Son)', e2e]
+                ];
+                tbody.innerHTML = rows.map(([lbl, r]) => `
+                    <tr>
+                        <td style="font-weight:600;">${lbl}</td>
+                        <td class="tabular">${fmtNum(r.min_ms, 4)}</td>
+                        <td class="tabular">${fmtNum(r.avg_ms, 4)}</td>
+                        <td class="tabular">${fmtNum(r.p50_ms, 4)}</td>
+                        <td class="tabular">${fmtNum(r.p90_ms, 4)}</td>
+                        <td class="tabular" style="color:var(--amber); font-weight:700;">${fmtNum(r.p95_ms, 4)}</td>
+                        <td class="tabular" style="color:var(--red); font-weight:700;">${fmtNum(r.p99_ms, 4)}</td>
+                        <td class="tabular">${fmtNum(r.max_ms, 4)}</td>
+                    </tr>
+                `).join('');
+            }
+
+            const sc = lat.scope_description || {};
+            document.getElementById('latencyScopeNote').innerHTML =
+                `<strong>Kapsam:</strong> Model Çıkarımı = ${esc(sc.model_inference || '')}<br>` +
+                `Uçtan Uca = ${esc(sc.end_to_end || '')} (${esc(lat.methodology || '')})`;
+
+            if (state.activeTab === 'hardware') {
+                renderOrUpdateChart('chartLatency', 'emptyLatency', hasData, () => ({
+                    type: 'bar',
+                    data: {
+                        labels: ['Ort.', 'P50', 'P90', 'P95', 'P99'],
+                        datasets: [
+                            { label: 'Model Çıkarımı (ms)', data: [mi.avg_ms, mi.p50_ms, mi.p90_ms, mi.p95_ms, mi.p99_ms], backgroundColor: '#2563eb', borderRadius: 5 },
+                            { label: 'Uçtan Uca (ms)', data: [e2e.avg_ms, e2e.p50_ms, e2e.p90_ms, e2e.p95_ms, e2e.p99_ms], backgroundColor: '#f59e0b', borderRadius: 5 }
+                        ]
+                    },
+                    options: {
+                        plugins: { legend: { labels: { color: '#334155', font: { size: 11.5 } } } },
+                        scales: {
+                            x: { ticks: { color: '#334155' }, grid: { display: false } },
+                            y: { ticks: { color: '#475569' }, grid: { color: '#e2e8f0' } }
+                        }
+                    }
+                }));
+            }
+        }
+
+        /* --- Recent Predictions Table --- */
+        function toggleRecentAuto() {
+            state.recentAuto = !state.recentAuto;
+            const btn = document.getElementById('btnAutoRefreshRecent');
+            btn.textContent = `Oto-Yenile: ${state.recentAuto ? 'Açık' : 'Duraklatıldı'}`;
+            btn.classList.toggle('btn-active', state.recentAuto);
+        }
+
+        function buildRecentRowHtml(p) {
+            let rowCls = 'row-tam';
+            let badge = '<span class="badge badge-green">✔ Tam İsabet</span>';
+            if (p.durum_kodu === 'tur_farki') {
+                rowCls = 'row-tur';
+                badge = '<span class="badge badge-amber">⚠ Saldırı Yakalandı (Alt Tür Yanlış)</span>';
+            } else if (p.durum_kodu === 'hata') {
+                rowCls = 'row-hata';
+                const errTxt = p.hata_turu === 'false_negative'
+                    ? '✘ FN (Kritik Kaçırma)'
+                    : (p.hata_turu === 'false_positive' ? '✘ FP (Yanlış Alarm)' : '✘ Yanlış Sınıf');
+                badge = `<span class="badge badge-red">${errTxt}</span>`;
+            }
+            const isBenignPred = p.tahmin === 'BENIGN';
+            const e2eStr = p.e2e_sure_ms !== undefined && p.e2e_sure_ms !== null
+                ? Number(p.e2e_sure_ms).toFixed(3)
+                : '—';
+            return `
+                <tr class="${rowCls}">
+                    <td class="tabular dim">${fmtInt(p.seq)}</td>
+                    <td style="font-weight:700; color:${isBenignPred ? 'var(--green)' : 'var(--red)'};">${esc(p.tahmin)}</td>
+                    <td>${esc(p.gercek)}</td>
+                    <td class="tabular">%${Number(p.guven).toFixed(2)}</td>
+                    <td class="tabular" style="color:var(--amber);">${Number(p.sure_ms).toFixed(3)} / ${e2eStr} ms</td>
+                    <td>${badge}</td>
+                </tr>
+            `;
+        }
+
+        function renderRecentPredictions(rp) {
+            const tbody = document.getElementById('paketTablosu');
+            const list = (rp && rp.predictions) || [];
+            if (!list.length) {
+                state.lastRenderedSeq = 0;
+                tbody.innerHTML = '<tr><td colspan="6" class="muted" style="text-align:center; padding:18px;">Filtreye uygun tahmin kaydı yok.</td></tr>';
+                return;
+            }
+            state.lastRenderedSeq = Math.max(...list.map(x => Number(x.seq) || 0));
+            tbody.innerHTML = list.map(buildRecentRowHtml).join('');
+        }
+
+        /* --- Reports (Tab 5) --- */
+        async function indirTamWordRaporu(btn) {
+            const origHtml = btn ? btn.innerHTML : '';
+            if (btn) {
+                btn.disabled = true;
+                btn.textContent = 'Word Hazırlanıyor...';
+            }
+            try {
+                const resp = await fetch('/api/report/docx');
+                if (!resp.ok) {
+                    throw new Error(`HTTP ${resp.status}`);
+                }
+                const blob = await resp.blob();
+                let fname = 'Pi4B_IoT_IDS_Tam_Rapor.docx';
+                const cd = resp.headers.get('Content-Disposition') || '';
+                const m = cd.match(/filename="?([^"]+)"?/i);
+                if (m && m[1]) fname = m[1];
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = fname;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 4000);
+            } catch (err) {
+                showErr('Word raporu oluşturulamadı: ' + err.message);
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = origHtml;
+                }
+            }
+        }
+
+        async function yukleRapor() {
+            try {
+                const r = await fetchJson('/api/report/json');
+                const oz = r.ozet_metrikler || {};
+                const lat = r.latency || {};
+                const hw = r.hardware || {};
+                const en = r.energy || {};
+                const mi = r.model_info || {};
+                const isFinal = r.rapor_turu === 'NIHAI';
+
+                const banner = document.getElementById('reportStatusBanner');
+                banner.className = `banner show ${isFinal ? 'banner-info' : 'banner-warn'}`;
+                document.getElementById('reportTypeText').innerHTML = isFinal
+                    ? '<strong>NİHAİ RAPOR:</strong> Test tamamlandı. Tüm metrikler nihai değerlerdir.'
+                    : `<strong>ANLIK ARA RAPOR:</strong> Test durumu <strong>${esc(r.test_durumu)}</strong> — Test henüz tamamlanmadığı için değerler anlıktır.`;
+
+                document.getElementById('repType').textContent = `${isFinal ? 'NİHAİ' : 'ARA RAPOR'} · ${(mi.variant || 'fp32').toUpperCase()} (${fmtNum(mi.size_kb, 1)} KB)`;
+                document.getElementById('repTime').textContent = r.rapor_zamani || '—';
+                document.getElementById('repMainMetrics').textContent = `${fmtPct(oz.accuracy)} / ${fmtPct(oz.macro_f1)} / ${fmtPct(oz.weighted_f1)}`;
+                document.getElementById('repSpec').textContent = `Specificity: ${fmtPct(oz.specificity)} | Binary Recall: ${fmtPct(oz.binary_recall)}`;
+                document.getElementById('repLat').textContent = `${fmtNum(lat.ort_gecikme_ms, 3)} / ${fmtNum(lat.p95_gecikme_ms, 3)} / ${fmtNum(lat.p99_gecikme_ms, 3)} ms`;
+                document.getElementById('repPps').textContent = `Throughput: ${fmtNum(lat.throughput_pps, 1)} örnek/sn`;
+                document.getElementById('repHw').textContent = `${hw.ortalama_cpu_yuzde !== null ? '%' + hw.ortalama_cpu_yuzde : '—'} / ${hw.ortalama_ram_mb !== null ? hw.ortalama_ram_mb + ' MB' : '—'} / ${hw.tahmini_ortalama_guc_watt !== null ? hw.tahmini_ortalama_guc_watt + ' W' : '—'}`;
+                document.getElementById('repDur').textContent = `Enerji: ${fmtNum(en.total_energy_joules, 2)} J (${fmtNum(en.energy_per_packet_uj, 1)} µJ/pkt) | Süre: ${fmtDuration(r.toplam_test_suresi_sn)}`;
+
+                const summaryRows = [
+                    ['Rapor Türü / Durum', `${r.rapor_turu} (${r.test_durumu})`],
+                    ['Veri Seti', r.veri_seti || '—'],
+                    ['Model Varyantı / Dosya', `${(mi.variant || 'fp32').toUpperCase()} — ${mi.filename || '—'} (${mi.quantization_mode || '—'})`],
+                    ['Model Boyutu / Sıkıştırma / Parametre', `${fmtNum(mi.size_kb, 2)} KB (${fmtInt(mi.size_bytes)} B) | Keras ${fmtNum(mi.keras_size_kb, 2)} KB (${mi.compression_vs_keras || '—'}x) | ${fmtInt(mi.total_params)} param`],
+                    ['Toplam / İşlenen Örnek', `${fmtInt(oz.toplam_ornek)} / ${fmtInt(oz.islenen_ornek)}`],
+                    ['Doğru / Yanlış Tahmin', `${fmtInt(oz.dogru_tahmin)} / ${fmtInt(oz.yanlis_tahmin)}`],
+                    ['Accuracy (34 Sınıf)', fmtPct(oz.accuracy, 4)],
+                    ['Macro Precision / Recall / F1', `${fmtPct(oz.macro_precision, 4)} / ${fmtPct(oz.macro_recall, 4)} / ${fmtPct(oz.macro_f1, 4)}`],
+                    ['Weighted Precision / Recall / F1', `${fmtPct(oz.weighted_precision, 4)} / ${fmtPct(oz.weighted_recall, 4)} / ${fmtPct(oz.weighted_f1, 4)}`],
+                    ['Binary Precision / Recall / Specificity', `${fmtPct(oz.binary_precision, 4)} / ${fmtPct(oz.binary_recall, 4)} / ${fmtPct(oz.specificity, 4)}`],
+                    ['TP / TN / FP / FN / Alt Tür Hatası', `${fmtInt(oz.tp)} / ${fmtInt(oz.tn)} / ${fmtInt(oz.fp)} / ${fmtInt(oz.fn)} / ${fmtInt(oz.subtype_error)}`],
+                    ['Model Gecikmesi (Ort / P50 / P95 / P99)', `${fmtNum(lat.ort_gecikme_ms, 4)} / ${fmtNum(lat.p50_gecikme_ms, 4)} / ${fmtNum(lat.p95_gecikme_ms, 4)} / ${fmtNum(lat.p99_gecikme_ms, 4)} ms`],
+                    ['Throughput', `${fmtNum(lat.throughput_pps, 2)} örnek/sn`],
+                    ['Ortalama CPU / RAM / Tahmini Güç', `${hw.ortalama_cpu_yuzde ?? '—'}% / ${hw.ortalama_ram_mb ?? '—'} MB / ${hw.tahmini_ortalama_guc_watt ?? '—'} W (tahmini)`],
+                    ['Toplam Tahmini Enerji / Paket Başı', `${fmtNum(en.total_energy_joules, 4)} J (${fmtNum(en.total_energy_mwh, 4)} mWh) | ${fmtNum(en.energy_per_packet_uj, 2)} µJ/paket`],
+                    ['Toplam Test Süresi', fmtDuration(r.toplam_test_suresi_sn)]
+                ];
+                document.getElementById('reportSummaryBody').innerHTML = summaryRows.map(([k, v]) => `
+                    <tr><td style="font-weight:600; width:340px;">${esc(k)}</td><td class="tabular">${esc(v)}</td></tr>
+                `).join('');
+            } catch (err) {
+                showErr('Rapor yüklenemedi: ' + err.message);
+            }
+        }
+
+        /* --- Fetch Helpers --- */
+        async function yukleStatus() {
+            const s = await fetchJson('/api/status');
+            applyStatus(s);
+            return s;
+        }
+        async function yukleModeller() {
+            const m = await fetchJson('/api/models');
+            applyModels(m);
+            return m;
+        }
+        async function yukleDagilimRaporu() {
+            const d = await fetchJson('/api/dataset-distribution');
+            applyDatasetDistribution(d);
+            return d;
+        }
+        async function yukleMetrics() {
+            const m = await fetchJson('/api/metrics');
+            applyMetrics(m);
+            return m;
+        }
+        async function yukleClassPerf() {
+            const cp = await fetchJson('/api/class-performance');
+            applyClassPerf(cp);
+            return cp;
+        }
+        async function yukleConfusionMatrix() {
+            const cm = await fetchJson('/api/confusion-matrix?top_n=20');
+            state.cm = cm;
+            drawConfusionMatrix();
+            return cm;
+        }
+        async function yukleHardware() {
+            const hw = await fetchJson('/api/hardware');
+            applyHardware(hw);
+            return hw;
+        }
+        async function yukleLatency() {
+            const lat = await fetchJson('/api/latency');
+            applyLatency(lat);
+            return lat;
+        }
+        async function yukleSonTahminler() {
+            const sinif = document.getElementById('recentFilterClass').value;
+            const durum = document.getElementById('recentFilterStatus').value;
+            const sirala = document.getElementById('recentSort').value;
+            const params = new URLSearchParams({ limit: '200', sirala });
+            if (sinif) params.set('sinif', sinif);
+            if (durum) params.set('durum', durum);
+            const rp = await fetchJson('/api/recent-predictions?' + params.toString());
+            renderRecentPredictions(rp);
+            return rp;
+        }
+
+        async function yukleTumuAktifSekme() {
+            try {
+                await Promise.all([yukleStatus(), yukleHardware(), yukleLatency()]);
+                const tab = state.activeTab;
+                if (tab === 'overview') {
+                    await yukleMetrics();
+                    if (state.recentAuto) await yukleSonTahminler();
+                } else if (tab === 'model') {
+                    await Promise.all([yukleMetrics(), yukleClassPerf(), yukleDagilimRaporu()]);
+                } else if (tab === 'errors') {
+                    await Promise.all([yukleMetrics(), yukleConfusionMatrix()]);
+                } else if (tab === 'hardware') {
+                    await yukleModeller();
+                } else if (tab === 'reports') {
+                    await yukleRapor();
+                }
+            } catch (err) {
+                document.getElementById('wsBadge').className = 'chip chip-err';
+            }
+        }
+
+        /* --- WebSocket Live Stream --- */
+        function wsBaglan() {
+            const protokol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const wsBadge = document.getElementById('wsBadge');
+            wsBadge.className = 'chip chip-warn';
+            wsBadge.textContent = 'WS: Bağlanıyor';
+
+            const ws = new WebSocket(`${protokol}//${window.location.host}/ws/analiz`);
+            state.ws = ws;
+
+            ws.onopen = () => {
+                state.wsConnected = true;
+                state.reconnectDelayMs = 1000;
+                wsBadge.className = 'chip chip-ok';
+                wsBadge.textContent = 'WS: Bağlı';
+            };
+
+            ws.onclose = () => {
+                state.wsConnected = false;
+                wsBadge.className = 'chip chip-err';
+                wsBadge.textContent = 'WS: Koptu — Yeniden Bağlanıyor';
+                setTimeout(wsBaglan, state.reconnectDelayMs);
+                state.reconnectDelayMs = Math.min(10000, Math.round(state.reconnectDelayMs * 1.6));
+            };
+
+            ws.onerror = () => {
+                wsBadge.className = 'chip chip-err';
+            };
+
+            ws.onmessage = (event) => {
+                const d = JSON.parse(event.data);
+                if (d.hata) {
+                    showErr('Akış Hatası: ' + d.hata);
+                    yukleStatus();
+                    return;
+                }
+                if (d.durum === 'hazirlaniyor') {
+                    document.getElementById('durumMetni').textContent = 'Veri seti hazırlanıyor...';
+                    return;
+                }
+                if (d.durum === 'tamamlandi') {
+                    yukleTumuAktifSekme();
+                    return;
+                }
+                if (d.durum === 'akiyor') {
+                    const yuzde = Math.min(100, (d.paket_no / Math.max(1, d.toplam_satir)) * 100);
+                    document.getElementById('ilerlemeCubugu').style.width = `${yuzde}%`;
+                    document.getElementById('ilerlemeYuzde').textContent = `${fmtInt(d.paket_no)} / ${fmtInt(d.toplam_satir)} (%${yuzde.toFixed(2)})`;
+                    document.getElementById('progProcessed').textContent = fmtInt(d.paket_no);
+                    document.getElementById('progTotal').textContent = fmtInt(d.toplam_satir);
+                    document.getElementById('progRemaining').textContent = fmtInt(d.kalan_ornek ?? Math.max(0, d.toplam_satir - d.paket_no));
+                    document.getElementById('progPct').textContent = `%${yuzde.toFixed(2)}`;
+                    if (d.gecen_sure_sn !== undefined) document.getElementById('progElapsed').textContent = fmtDuration(d.gecen_sure_sn);
+                    if (d.tahmini_kalan_sure_sn !== undefined && d.tahmini_kalan_sure_sn !== null) {
+                        document.getElementById('progEta').textContent = fmtDuration(d.tahmini_kalan_sure_sn);
+                    }
+                    if (d.ort_islem_hizi_pps !== undefined) document.getElementById('progAvgSpeed').textContent = `${fmtNum(d.ort_islem_hizi_pps, 1)} /sn`;
+                    if (d.anlik_islem_hizi_pps !== undefined) document.getElementById('progInstSpeed').textContent = `${fmtNum(d.anlik_islem_hizi_pps, 1)} /sn`;
+
+                    document.getElementById('kpiAccuracy34').textContent = `%${Number(d.dogruluk).toFixed(2)}`;
+                    document.getElementById('kpiAttacks').textContent = fmtInt(d.saldiri_sayisi);
+                    document.getElementById('kpiBenign').textContent = fmtInt(d.temiz_sayisi);
+                    if (d.fn !== undefined) {
+                        document.getElementById('kpiFnCount').textContent = fmtInt(d.fn);
+                        document.getElementById('kpiFpSubtype').textContent = `FP: ${fmtInt(d.fp)} | Alt Tür: ${fmtInt(d.subtype_error)}`;
+                    }
+                    document.getElementById('ovHwCpu').textContent = `%${Number(d.cpu).toFixed(1)}`;
+                    document.getElementById('ovHwWatt').textContent = `${Number(d.watt).toFixed(2)} W`;
+                    if (d.energy_joules !== undefined) {
+                        document.getElementById('ovHwEnergy').textContent = `${fmtNum(d.energy_joules, 2)} J | ${fmtNum(d.energy_uj_pkt, 1)} µJ/pkt`;
+                        document.getElementById('headerModelEnergyBadge').textContent = `Model: ${(d.model_variant || 'fp32').toUpperCase()} (${fmtNum(d.model_size_kb, 1)} KB) | Enerji: ${fmtNum(d.energy_joules, 2)} J`;
+                    }
+                    if (d.temperature_c !== undefined && d.temperature_c !== null) {
+                        document.getElementById('ovHwTemp').textContent = `${Number(d.temperature_c).toFixed(1)} °C`;
+                    }
+
+                    const badge = document.getElementById('statusBadge');
+                    badge.className = 'status-pill st-RUNNING';
+                    document.getElementById('statusBadgeText').textContent = 'RUNNING';
+                    document.getElementById('btnStart').disabled = true;
+                    document.getElementById('btnPause').disabled = false;
+                    document.getElementById('modelSecici').disabled = true;
+
+                    if (
+                        state.activeTab === 'overview' &&
+                        state.recentAuto &&
+                        !document.getElementById('recentFilterClass').value &&
+                        !document.getElementById('recentFilterStatus').value &&
+                        document.getElementById('recentSort').value === 'seq_desc' &&
+                        Number(d.paket_no) > state.lastRenderedSeq
+                    ) {
+                        state.lastRenderedSeq = Number(d.paket_no);
+                        const hataTuru = d.durum_kodu === 'hata'
+                            ? (d.gercek === 'BENIGN' ? 'false_positive' : 'false_negative')
+                            : (d.durum_kodu === 'tur_farki' ? 'subtype_error' : null);
+                        const rowHtml = buildRecentRowHtml({
+                            seq: d.paket_no,
+                            tahmin: d.tahmin,
+                            gercek: d.gercek,
+                            guven: d.guven,
+                            sure_ms: d.sure_ms,
+                            e2e_sure_ms: d.e2e_sure_ms,
+                            durum_kodu: d.durum_kodu,
+                            hata_turu: hataTuru
+                        });
+                        const tbody = document.getElementById('paketTablosu');
+                        if (tbody.children.length === 1 && tbody.firstElementChild.children.length === 1) {
+                            tbody.innerHTML = '';
+                        }
+                        tbody.insertAdjacentHTML('afterbegin', rowHtml);
+                        while (tbody.children.length > 200) {
+                            tbody.removeChild(tbody.lastElementChild);
+                        }
+                    }
+                }
+            };
+        }
+
+        /* --- Init --- */
+        async function baslangicYukle() {
+            initCmInteraction();
+            try {
+                const [ds] = await Promise.all([yukleVeriSetleri(), yukleModeller()]);
+                if (ds && ds.cihaz) {
+                    document.getElementById('cihazBilgi').textContent = `Donanım: ${ds.cihaz}`;
+                }
+            } catch (err) {
+                showErr('Başlangıç verileri yüklenemedi: ' + err.message);
+            }
+
+            await yukleTumuAktifSekme();
+            wsBaglan();
+
+            state.pollTimer = setInterval(async () => {
+                const isRunning = state.status && state.status.test_durumu === 'RUNNING';
+                try {
+                    await yukleStatus();
+                    await yukleHardware();
+                    if (isRunning) {
+                        await yukleLatency();
+                        if (state.activeTab === 'overview') {
+                            await yukleMetrics();
+                            if (state.recentAuto) await yukleSonTahminler();
+                        } else if (state.activeTab === 'model') {
+                            await yukleMetrics();
+                            await yukleClassPerf();
+                        } else if (state.activeTab === 'errors') {
+                            await yukleMetrics();
+                            await yukleConfusionMatrix();
+                        }
+                    }
+                } catch (_) {}
+            }, 2000);
+        }
+
+        async function yukleVeriSetleri() {
+            const ds = await fetchJson('/api/veri-setleri');
+            const secici = document.getElementById('veriSetiSecici');
+            secici.innerHTML = '';
+            for (const [dosya, aciklama] of Object.entries(ds.setler || {})) {
+                const opt = document.createElement('option');
+                opt.value = dosya;
+                opt.textContent = aciklama;
+                secici.appendChild(opt);
+            }
+            if (ds.default_dataset && [...secici.options].some(o => o.value === ds.default_dataset)) {
+                secici.value = ds.default_dataset;
+            }
+            return ds;
+        }
+
+        baslangicYukle();
+    </script>
+</body>
+</html>

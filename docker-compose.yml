@@ -1,0 +1,28 @@
+services:
+  raspberry-pi-ids:
+    build: .
+    container_name: sanal_raspberry_pi_4b
+    ports:
+      - "8002:8000"
+    volumes:
+      - ./app.py:/app/app.py:ro
+      - ./index.html:/app/index.html:ro
+      - ./models:/app/models:ro
+      - ./test_100k_oransal.csv:/app/test_100k_oransal.csv:ro
+      - ./DEV_Veri_Seti.csv:/app/DEV_Veri_Seti.csv:ro
+      - ./artifacts/veri_dagilim_raporu.json:/app/artifacts/veri_dagilim_raporu.json:ro
+      - ./checkpoints:/app/checkpoints
+    deploy:
+      resources:
+        limits:
+          cpus: '4.0'
+          memory: 2048M
+        reservations:
+          cpus: '2.0'
+          memory: 512M
+    environment:
+      - PYTHONUNBUFFERED=1
+      - DEVICE_MODEL=Raspberry Pi 4 Model B (4GB Sanal)
+      - CHECKPOINT_PATH=/app/checkpoints/durum_kaydi.json
+      - CHECKPOINT_INTERVAL=25000
+    restart: unless-stopped
